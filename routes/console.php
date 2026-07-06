@@ -14,3 +14,14 @@ Schedule::job(new RefreshShopTokens)
     ->hourly()
     ->name('refresh-shop-tokens')
     ->withoutOverlapping();
+
+// Schedule product catalog refresh daily at 3 AM
+Schedule::call(function () {
+    $shops = \App\Models\Shop::where('is_active', true)->get();
+    foreach ($shops as $shop) {
+        \App\Jobs\RefreshProductCacheJob::dispatch($shop->id);
+    }
+})
+    ->dailyAt('03:00')
+    ->name('refresh-product-catalog')
+    ->withoutOverlapping();

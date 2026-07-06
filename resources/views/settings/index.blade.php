@@ -165,6 +165,7 @@
                     <li>Changes apply immediately to the Quick Order page.</li>
                     <li>Min/Max quantities are enforced on both page and server.</li>
                     <li>Use <strong>Refresh Catalog</strong> above after changing tag or visibility settings.</li>
+                    <li>Catalog auto-refreshes <strong>daily at 3 AM</strong> — no manual action needed for routine updates.</li>
                 </ul>
             </div>
         </div>
