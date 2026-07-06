@@ -76,59 +76,6 @@
 </div>
 @endif
 
-{{-- ── Store & System Info ── --}}
-<div class="sl-row" style="margin-top:16px">
-    <div class="sl-col-6">
-        <div class="sl-card">
-            <div class="sl-card-header">
-                <i class="bi bi-shop"></i> Store Info
-            </div>
-            <div class="sl-card-body">
-                <div class="sl-form-group">
-                    <span class="sl-label">Store Name</span>
-                    <p style="margin:0;font-weight:600">{{ $shop->shop_name }}</p>
-                </div>
-                <div class="sl-form-group">
-                    <span class="sl-label">Handle</span>
-                    <p style="margin:0;font-size:13px">{{ $shop->handle }}.myshopline.com</p>
-                </div>
-                <div class="sl-form-group">
-                    <span class="sl-label">Plan</span>
-                    <span class="sl-badge sl-badge-info">{{ $shop->plan_status ?? 'none' }}</span>
-                </div>
-                <a href="{{ shop_route('billing.manage') }}" class="sl-btn sl-btn-secondary sl-btn-sm" target="_top" rel="noopener">Manage Subscription</a>
-            </div>
-        </div>
-    </div>
-
-    <div class="sl-col-6">
-        <div class="sl-card">
-            <div class="sl-card-header">
-                <i class="bi bi-gear"></i> System Status
-            </div>
-            <div class="sl-card-body">
-                <div class="sl-form-group">
-                    <span class="sl-label">Token Expires</span>
-                    <p style="margin:0;font-size:12px;font-family:var(--sl-font-mono)">{{ optional($shop->token_expires_at)->toDateTimeString() ?? 'N/A' }}</p>
-                </div>
-                <div class="sl-form-group">
-                    <span class="sl-label">Storefront Token</span>
-                    <span class="sl-badge {{ $shop->storefront_access_token ? 'sl-badge-success' : 'sl-badge-warning' }}">
-                        {{ $shop->storefront_access_token ? 'Active' : 'Pending' }}
-                    </span>
-                </div>
-                <div class="sl-form-group">
-                    <span class="sl-label">API Scopes</span>
-                    <p style="margin:0;font-size:12px;word-break:break-all">{{ $shop->scopes }}</p>
-                </div>
-                <a href="{{ shop_route('help') }}" class="sl-btn sl-btn-secondary sl-btn-sm">
-                    <i class="bi bi-question-circle"></i> Help & Docs
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
-
 {{-- ── What QuickB2B Does ── --}}
 <div class="sl-card" style="margin-top:20px">
     <div class="sl-card-header">
