@@ -1,0 +1,216 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Jobs\RefreshProductCacheJob;
+use App\Models\Shop;
+use App\Services\ShoplineApiService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+
+class QuickOrderController extends Controller
+{
+    /**
+     * GET /quick-order/{handle}/api/products
+     * Return cached products with server-side search, filter, and pagination.
+     */
+    public function products(Request $request, string $handle)
+    {
+        $shop = Shop::where('handle', $handle)->where('is_active', true)->first();
+
+        if (!$shop) {
+            return response()->json(['error' => 'Shop not found'], 404);
+        }
+
+        $filePath = "quickb2b/{$shop->handle}/products.json";
+
+        // If no cache exists, trigger a refresh and return empty
+        if (!Storage::exists($filePath)) {
+            RefreshProductCacheJob::dispatch($shop->id);
+
+            return response()->json([
+                'products'  => [],
+                'total'     => 0,
+                'page'      => 1,
+                'totalPages'=> 0,
+                'hasMore'   => false,
+                'source'    => 'waiting',
+            ]);
+        }
+
+        $allProducts = json_decode(Storage::get($filePath), true) ?: [];
+
+        // Apply settings filters (will be filled in Phase 6)
+        // $settings = \App\Models\QuickOrderSetting::forShop($shop->id);
+        // $allProducts = $this->applySettingsFilters($allProducts, $settings);
+
+        // Server-side search with filter type
+        $q      = trim($request->query('q', ''));
+        $filter = $request->query('filter', 'all');
+        $allProducts = $this->filterProductsBySearch($allProducts, $q, $filter);
+
+        $total = count($allProducts);
+
+        // Pagination
+        $page    = max(1, (int) $request->query('page', 1));
+        $perPage = min(500, max(10, (int) $request->query('per_page', 50)));
+        $offset  = ($page - 1) * $perPage;
+        $totalPages = (int) ceil($total / $perPage);
+        $products   = array_slice($allProducts, $offset, $perPage);
+
+        return response()->json([
+            'products'   => $products,
+            'total'      => $total,
+            'page'       => $page,
+            'perPage'    => $perPage,
+            'totalPages' => $totalPages,
+            'hasMore'    => $offset + $perPage < $total,
+            'source'     => 'cache',
+        ]);
+    }
+
+    /**
+     * GET /quick-order/{handle}/api/products/status
+     * Returns the catalog refresh progress.
+     */
+    public function productsStatus(Request $request, string $handle)
+    {
+        $shop = Shop::where('handle', $handle)->where('is_active', true)->first();
+
+        if (!$shop) {
+            return response()->json(['status' => 'error', 'message' => 'Shop not found'], 404);
+        }
+
+        $progressPath = "quickb2b/{$shop->handle}/catalog_progress.json";
+
+        if (!Storage::exists($progressPath)) {
+            return response()->json(['status' => 'idle']);
+        }
+
+        return response()->json(
+            json_decode(Storage::get($progressPath), true) ?: ['status' => 'idle']
+        );
+    }
+
+    /**
+     * POST /quick-order/{handle}/api/products/refresh
+     * Manually trigger a product catalog refresh.
+     */
+    public function refreshProducts(Request $request, string $handle)
+    {
+        $shop = Shop::where('handle', $handle)->where('is_active', true)->first();
+
+        if (!$shop) {
+            return response()->json(['error' => 'Shop not found'], 404);
+        }
+
+        RefreshProductCacheJob::dispatch($shop->id);
+
+        return response()->json([
+            'message' => 'Catalog refresh started',
+            'status'  => 'queued',
+        ]);
+    }
+
+    /**
+     * POST /quick-order/{handle}/api/draft-order
+     * Create a draft order via SHOPLINE Admin REST API.
+     */
+    public function draftOrder(Request $request, string $handle)
+    {
+        $shop = Shop::where('handle', $handle)->where('is_active', true)->first();
+
+        if (!$shop) {
+            return response()->json(['error' => 'Shop not found'], 404);
+        }
+
+        $items = $request->input('items', []);
+        $email = filter_var($request->input('email'), FILTER_VALIDATE_EMAIL) ?: null;
+
+        if (empty($items)) {
+            return response()->json(['error' => 'No items provided'], 400);
+        }
+
+        // Build line items for SHOPLINE draft order
+        $lineItems = [];
+        foreach ($items as $item) {
+            $lineItems[] = [
+                'variant_id'     => $item['variant_id'] ?? $item['id'] ?? '',
+                'product_id'     => $item['product_id'] ?? '',
+                'quantity'       => (int) ($item['quantity'] ?? $item['qty'] ?? 1),
+                'product_source' => 'main_site',
+            ];
+        }
+
+        // Large orders → background job
+        $draftLimit = 100;
+        if (count($lineItems) > $draftLimit) {
+            CreateDraftOrderJob::dispatch($shop->id, $lineItems, $email);
+
+            return response()->json([
+                'queued'  => true,
+                'message' => 'Large order queued. You will receive an invoice at ' . $email,
+            ]);
+        }
+
+        // Small order → inline
+        try {
+            $api = new ShoplineApiService($shop);
+            $result = $api->createDraftOrder($lineItems, $email, 'QuickB2B Order');
+
+            $draftOrder = $result['draft_order'] ?? [];
+
+            return response()->json([
+                'draft_order' => $draftOrder,
+                'message'     => 'Draft order created' . ($email ? ' — invoice sent to ' . $email : ''),
+            ]);
+        } catch (\Exception $e) {
+            Log::error('QuickB2B: Draft order failed', [
+                'handle' => $handle,
+                'error'  => $e->getMessage(),
+            ]);
+            return response()->json(['error' => 'Could not create draft order'], 500);
+        }
+    }
+
+    // ─── Private Helpers ────────────────────────────────────────
+
+    /**
+     * Filter products by search query and filter type.
+     * Mirrors Shopify QuickB2B filtering logic.
+     */
+    private function filterProductsBySearch(array $products, string $q, string $filter): array
+    {
+        if (empty($q)) {
+            return $products;
+        }
+
+        $q = mb_strtolower($q);
+
+        return array_values(array_filter($products, function ($p) use ($q, $filter) {
+            return match ($filter) {
+                'sku'    => str_contains(mb_strtolower($p['sku'] ?? ''), $q),
+                'tag'    => str_contains(mb_strtolower($p['tags'] ?? ''), $q),
+                'collection' => $this->matchInCollections($p['collections'] ?? [], $q),
+                'title'  => str_contains(mb_strtolower($p['title'] ?? ''), $q)
+                         || str_contains(mb_strtolower($p['variant_title'] ?? ''), $q),
+                default  => // 'all' — search across title, variant, SKU, vendor
+                    str_contains(mb_strtolower($p['title'] ?? ''), $q)
+                    || str_contains(mb_strtolower($p['variant_title'] ?? ''), $q)
+                    || str_contains(mb_strtolower($p['sku'] ?? ''), $q)
+                    || str_contains(mb_strtolower($p['vendor'] ?? ''), $q),
+            };
+        });
+    }
+
+    private function matchInCollections(array $collections, string $q): bool
+    {
+        foreach ($collections as $col) {
+            if (str_contains(mb_strtolower($col), $q)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

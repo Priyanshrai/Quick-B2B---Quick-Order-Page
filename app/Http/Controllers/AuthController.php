@@ -92,6 +92,24 @@ class AuthController extends Controller
                 'setup'
             )->delay(now()->addSeconds(5));
 
+            // Create storefront access token for cart/checkout operations
+            try {
+                $api = new \App\Services\ShoplineApiService($shop);
+                $storefrontToken = $api->createStorefrontToken();
+
+                $shop->update([
+                    'storefront_access_token' => $storefrontToken['access_token'],
+                    'storefront_token_id'     => $storefrontToken['id'] ?? null,
+                    'storefront_token_scope'  => $storefrontToken['access_scope'] ?? null,
+                ]);
+            } catch (\Exception $e) {
+                // Don't block install — storefront token can be created later
+                \Illuminate\Support\Facades\Log::warning('Storefront token creation deferred', [
+                    'handle' => $handle,
+                    'error'  => $e->getMessage(),
+                ]);
+            }
+
             // Redirect to home with handle parameter for multi-tenant identification
             return redirect()->route('home', ['handle' => $handle]);
         } catch (\Exception $e) {

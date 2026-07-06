@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Shop;
+use App\Services\ShoplineApiService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -44,8 +45,34 @@ class CleanupUninstalledStoreJob implements ShouldQueue
             'shop_handle' => $shop->handle
         ]);
 
-        // Add your custom cleanup logic here
-        // For example: delete related data, notify external services, etc.
+        // Delete Quick Order page from store
+        try {
+            $api = new ShoplineApiService($shop);
+            $page = $api->findQuickOrderPage();
+
+            if ($page && !empty($page['id'])) {
+                $api->deletePage($page['id']);
+                Log::info('Uninstall: Quick Order page deleted', [
+                    'shop_handle' => $shop->handle,
+                    'page_id'     => $page['id'],
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Uninstall: Failed to delete Quick Order page', [
+                'shop_handle' => $shop->handle,
+                'error'       => $e->getMessage(),
+            ]);
+        }
+
+        // Clean up cached files
+        try {
+            \Illuminate\Support\Facades\Storage::deleteDirectory("quickb2b/{$shop->handle}");
+        } catch (\Throwable $e) {
+            Log::warning('Uninstall: Failed to delete cache', ['error' => $e->getMessage()]);
+        }
+
+        // Deactivate shop
+        $shop->update(['is_active' => false]);
 
         Log::info('Uninstall cleanup completed', [
             'shop_id' => $shop->id,

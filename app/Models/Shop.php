@@ -16,10 +16,15 @@ class Shop extends Model
         'scopes',
         'lang',
         'is_active',
+        'storefront_access_token',
+        'storefront_token_id',
+        'storefront_token_scope',
+        'quick_order_page_id',
     ];
 
     protected $hidden = [
         'access_token',
+        'storefront_access_token',
     ];
 
     protected $casts = [

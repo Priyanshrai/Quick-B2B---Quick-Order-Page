@@ -11,11 +11,25 @@
                     <i class="bi bi-speedometer2"></i> Dashboard
                 </h2>
                 <p class="mb-0" style="color: var(--text-secondary);">
-                    Simple, universal scaffold ready for your app features.
+                    QuickB2B — Bulk Order Made Simple
                 </p>
             </div>
         </div>
     </div>
+
+    {{-- Flash Messages --}}
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            {!! session('success') !!}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+    @if (session('error'))
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            {!! session('error') !!}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
 
     @if(isset($shop))
     <div class="row g-3">
@@ -30,23 +44,61 @@
                 </div>
             </div>
         </div>
+
+        {{-- Quick Order Page Card --}}
         <div class="col-md-4">
             <div class="card h-100">
-                <div class="card-header"><i class="bi bi-rocket"></i> Getting Started</div>
+                <div class="card-header"><i class="bi bi-file-earmark-text"></i> Quick Order Page</div>
                 <div class="card-body">
-                    <p class="mb-3" style="color: var(--text-primary);">Add your first feature here.</p>
-                    <a href="{{ shop_route('help') }}" class="btn btn-primary btn-sm">
-                        <i class="bi bi-question-circle"></i> Help
-                    </a>
+                    @php $pageId = $shop->quick_order_page_id ?? null; @endphp
+                    @if ($pageId)
+                        <p class="mb-1"><span class="badge bg-success">Live</span></p>
+                        <p class="mb-1" style="font-size:13px; color:#6d7175">
+                            <a href="https://{{ $shop->handle }}.myshopline.com/pages/quick-order" target="_blank" rel="noopener">
+                                🔗 /pages/quick-order
+                            </a>
+                        </p>
+                        <p class="mb-2 text-warning" style="font-size:12px">
+                            ⚠️ Menu link is manual — add via Online Store → Navigation
+                        </p>
+                        <div class="d-flex gap-2">
+                            <form method="POST" action="{{ route('page.sync') }}" style="display:inline;">
+                                @csrf
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">🔄 Sync</button>
+                            </form>
+                            <form method="POST" action="{{ route('page.delete') }}" style="display:inline;"
+                                  onsubmit="return confirm('Delete the Quick Order page from your store? This cannot be undone.')">
+                                @csrf
+                                <button type="submit" class="btn btn-outline-danger btn-sm">🗑️ Delete</button>
+                            </form>
+                        </div>
+                    @else
+                        <p class="mb-3" style="color: var(--text-primary);">Create a Quick Order page on your store.</p>
+                        <form method="POST" action="{{ route('page.create') }}">
+                            @csrf
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                🚀 Create Page
+                            </button>
+                        </form>
+                    @endif
                 </div>
             </div>
         </div>
+
         <div class="col-md-4">
             <div class="card h-100">
                 <div class="card-header"><i class="bi bi-gear"></i> System</div>
                 <div class="card-body">
                     <p class="mb-1"><strong>Token expires at:</strong> {{ optional($shop->token_expires_at)->toDateTimeString() }}</p>
-                    <p class="mb-0"><strong>Scopes:</strong> {{ $shop->scopes }}</p>
+                    <p class="mb-1"><strong>Storefront Token:</strong>
+                        <span class="badge {{ $shop->storefront_access_token ? 'bg-success' : 'bg-warning' }}">
+                            {{ $shop->storefront_access_token ? 'Active' : 'Pending' }}
+                        </span>
+                    </p>
+                    <p class="mb-1"><strong>Scopes:</strong> <small>{{ $shop->scopes }}</small></p>
+                    <a href="{{ shop_route('help') }}" class="btn btn-outline-secondary btn-sm mt-2">
+                        <i class="bi bi-question-circle"></i> Help
+                    </a>
                 </div>
             </div>
         </div>
