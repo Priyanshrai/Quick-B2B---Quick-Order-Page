@@ -3,32 +3,37 @@
 @section('title', 'Subscription Required')
 
 @section('content')
-<div class="container-fluid">
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card shadow-sm">
-                <div class="card-body p-4">
-                    <h3 class="mb-2">Subscription required</h3>
-                    <p class="text-muted">Your plan is not active. Please activate or renew your subscription to continue.</p>
 
-                    <div class="d-flex gap-2 mt-3">
-                        <a href="{{ shop_route('billing.manage') }}" class="btn btn-primary" target="_top" rel="noopener">
-                            Manage Subscription
-                        </a>
-                        <a href="{{ shop_route('dashboard') }}" class="btn btn-outline-secondary">
-                            Refresh
-                        </a>
-                    </div>
+<div class="sl-page-header">
+    <h2>Subscription Required</h2>
+    <p>Your plan is not active. Please activate or renew your subscription to continue.</p>
+</div>
 
-                    @if(isset($shop))
-                        <div class="mt-4">
-                            <p class="small text-muted mb-1"><strong>Current status:</strong> {{ $shop->plan_status ?? 'none' }}</p>
-                            <p class="small text-muted mb-0"><strong>Shop:</strong> {{ $shop->shop_name }} ({{ $shop->handle }})</p>
-                        </div>
-                    @endif
-                </div>
+<div style="margin-top:20px">
+    <div class="sl-card" style="max-width:600px">
+        <div class="sl-card-body">
+            <div style="display:flex;gap:10px;margin-bottom:20px">
+                <a href="{{ shop_route('billing.manage') }}" class="sl-btn sl-btn-primary" target="_top" rel="noopener">
+                    <i class="bi bi-credit-card"></i> Manage Subscription
+                </a>
+                <a href="{{ shop_route('dashboard') }}" class="sl-btn sl-btn-secondary">
+                    <i class="bi bi-arrow-clockwise"></i> Refresh
+                </a>
             </div>
+
+            @if(isset($shop))
+                <hr class="sl-divider">
+                <div class="sl-form-group">
+                    <span class="sl-label">Current Status</span>
+                    <span class="sl-badge sl-badge-warning">{{ $shop->plan_status ?? 'none' }}</span>
+                </div>
+                <div class="sl-form-group">
+                    <span class="sl-label">Shop</span>
+                    <p style="margin:0">{{ $shop->shop_name }} ({{ $shop->handle }})</p>
+                </div>
+            @endif
         </div>
     </div>
 </div>
+
 @endsection

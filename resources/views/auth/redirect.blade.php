@@ -1,67 +1,56 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Redirecting to Authorization...</title>
+    <title>Redirecting… — Quick B2B</title>
 
-    <!-- Prevent theme flash on page load -->
-    <script>
-        (function() {
-            const theme = localStorage.getItem('theme') || 'light';
-            document.documentElement.setAttribute('data-theme', theme);
-        })();
-    </script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 
-    <script src="https://unpkg.com/@shoplinedev/appbridge@1"></script>
     <style>
-        /* Theme Variables */
-        html[data-theme="light"] {
-            --bg-color: #F1F5F9;
-            --text-color: #0A0E27;
-            --text-muted: #64748B;
-            --spinner-bg: #E2E8F0;
-            --spinner-color: #00D4E0;
+        :root {
+            --sl-blue: #1976D2;
+            --sl-bg: #F5F7FA;
+            --sl-text: #1A1A1A;
+            --sl-text-muted: #6B7280;
         }
 
-        html[data-theme="dark"] {
-            --bg-color: #0F172A;
-            --text-color: #FFFFFF;
-            --text-muted: #94A3B8;
-            --spinner-bg: #1E293B;
-            --spinner-color: #00F5FF;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             display: flex;
             align-items: center;
             justify-content: center;
             min-height: 100vh;
-            margin: 0;
-            background: var(--bg-color);
-            color: var(--text-color);
-            transition: background-color 0.3s ease, color 0.3s ease;
+            background: var(--sl-bg);
+            color: var(--sl-text);
         }
+
         .loading-container {
             text-align: center;
+            padding: 40px;
         }
+
         .spinner {
-            border: 3px solid var(--spinner-bg);
-            border-top: 3px solid var(--spinner-color);
+            width: 44px;
+            height: 44px;
+            border: 3px solid #E5E7EB;
+            border-top: 3px solid var(--sl-blue);
             border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
+            animation: spin 0.8s linear infinite;
             margin: 0 auto 20px;
         }
+
         @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+
         .message {
-            color: var(--text-muted);
-            font-size: 16px;
+            color: var(--sl-text-muted);
+            font-size: 15px;
+            font-weight: 500;
         }
     </style>
 </head>

@@ -1,681 +1,811 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Magic Product Sync')</title>
-
-    <!-- Prevent theme flash on page load -->
-    <script>
-        (function() {
-            const theme = localStorage.getItem('theme') || 'light';
-            document.documentElement.setAttribute('data-theme', theme);
-        })();
-    </script>
+    <title>@yield('title', 'Quick B2B') — SHOPLINE</title>
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
     <style>
-        /* 2025 Professional Aesthetic - Sharp, Clean, Minimalist */
-        /* Light Theme - Default */
-        html[data-theme="light"] {
-            --primary-dark: #FFFFFF;
-            --secondary-dark: #F8F9FA;
-            --accent-neon: #00D4E0;
-            --accent-purple: #8B5CF6;
-            --text-primary: #0A0E27;
-            --text-secondary: #64748B;
-            --border-color: #E2E8F0;
-            --success-neon: #00C878;
-            --danger-neon: #E63946;
-            --warning-neon: #F59E0B;
-            --body-bg: #F1F5F9;
-            --card-bg: rgba(255, 255, 255, 0.95);
-            --card-hover-shadow: rgba(0, 212, 224, 0.15);
-            --table-hover-bg: rgba(0, 212, 224, 0.05);
-            --navbar-bg: #FFFFFF;
-            --navbar-shadow: rgba(0, 212, 224, 0.1);
-            --input-bg: #FFFFFF;
-            --input-focus-bg: #F8F9FA;
-            --scrollbar-track: #F1F5F9;
-            --modal-backdrop: rgba(0, 0, 0, 0.5);
+        /* ================================================================
+           SHOPLINE OFFICIAL DESIGN LANGUAGE — Embedded App UI
+           Clean, professional, consistent with SHOPLINE Admin
+           ================================================================ */
+
+        :root {
+            /* ── Primary Palette ── */
+            --sl-blue:          #1976D2;
+            --sl-blue-hover:    #1565C0;
+            --sl-blue-light:    #E3F2FD;
+            --sl-blue-lighter:  #F0F7FF;
+
+            /* ── Neutrals ── */
+            --sl-bg:            #F5F7FA;
+            --sl-surface:       #FFFFFF;
+            --sl-surface-hover: #F9FAFB;
+            --sl-border:        #E5E7EB;
+            --sl-border-light:  #F0F1F3;
+
+            /* ── Text ── */
+            --sl-text:          #1A1A1A;
+            --sl-text-secondary:#6B7280;
+            --sl-text-muted:    #9CA3AF;
+
+            /* ── Semantic ── */
+            --sl-success:       #10B981;
+            --sl-success-light: #ECFDF5;
+            --sl-warning:       #F59E0B;
+            --sl-warning-light: #FFFBEB;
+            --sl-danger:        #EF4444;
+            --sl-danger-light:  #FEF2F2;
+            --sl-info:          #3B82F6;
+            --sl-info-light:    #EFF6FF;
+
+            /* ── Spacing & Shape ── */
+            --sl-radius-sm:     6px;
+            --sl-radius:        8px;
+            --sl-radius-lg:     12px;
+            --sl-shadow-sm:     0 1px 2px rgba(0,0,0,0.05);
+            --sl-shadow:        0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+            --sl-shadow-md:     0 4px 6px rgba(0,0,0,0.06), 0 2px 4px rgba(0,0,0,0.04);
+
+            /* ── Typography ── */
+            --sl-font:          'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --sl-font-mono:     'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
         }
 
-        /* Dark Theme */
-        html[data-theme="dark"] {
-            --primary-dark: #0A0E27;
-            --secondary-dark: #151934;
-            --accent-neon: #00F5FF;
-            --accent-purple: #8B5CF6;
-            --text-primary: #FFFFFF;
-            --text-secondary: #94A3B8;
-            --border-color: #1E293B;
-            --success-neon: #00FF88;
-            --danger-neon: #FF0055;
-            --warning-neon: #FFD700;
-            --body-bg: #0F172A;
-            --card-bg: rgba(15, 23, 42, 0.8);
-            --card-hover-shadow: rgba(0, 245, 255, 0.2);
-            --table-hover-bg: rgba(0, 245, 255, 0.05);
-            --navbar-bg: #0A0E27;
-            --navbar-shadow: rgba(0, 245, 255, 0.1);
-            --input-bg: #151934;
-            --input-focus-bg: #0A0E27;
-            --scrollbar-track: #0A0E27;
-            --modal-backdrop: rgba(0, 0, 0, 0.7);
-        }
-
-        /* Smooth theme transitions */
-        * {
-            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
-        }
+        * { box-sizing: border-box; }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: var(--body-bg);
+            font-family: var(--sl-font);
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--sl-text);
+            background: var(--sl-bg);
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ── App Shell (embedded inside Shopline iframe) ── */
+        .sl-app {
+            display: flex;
+            flex-direction: column;
             min-height: 100vh;
-            color: var(--text-primary);
         }
 
-        /* Sharp Navbar - Theme Aware */
-        .navbar {
-            background: var(--navbar-bg) !important;
-            border-bottom: 2px solid var(--accent-neon);
-            box-shadow: 0 4px 20px var(--navbar-shadow);
+        /* ── Top Bar ── */
+        .sl-topbar {
+            background: var(--sl-surface);
+            border-bottom: 1px solid var(--sl-border);
+            padding: 0 24px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
         }
 
-        .navbar-brand {
+        .sl-topbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
             font-weight: 700;
-            font-size: 1.25rem;
-            letter-spacing: -0.5px;
-            color: var(--text-primary) !important;
+            font-size: 16px;
+            color: var(--sl-text);
+            text-decoration: none;
+            letter-spacing: -0.3px;
         }
 
-        .navbar-brand i {
-            color: var(--accent-neon);
-            font-size: 1.4rem;
-            vertical-align: middle;
+        .sl-topbar-brand:hover { color: var(--sl-blue); }
+
+        .sl-topbar-brand .sl-logo {
+            width: 32px;
+            height: 32px;
+            background: var(--sl-blue);
+            border-radius: var(--sl-radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 16px;
         }
 
-        .nav-link {
+        .sl-topbar-nav {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .sl-topbar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: var(--sl-radius-sm);
+            font-size: 13px;
             font-weight: 500;
-            letter-spacing: 0;
-            transition: all 0.2s ease;
-            position: relative;
-            padding: 0.5rem 1rem !important;
-            margin: 0 0.25rem;
-            border-radius: 0;
-            color: var(--text-secondary) !important;
+            color: var(--sl-text-secondary);
+            text-decoration: none;
+            transition: all 0.15s ease;
         }
 
-        .nav-link:hover {
-            color: var(--accent-neon) !important;
-            background-color: transparent;
+        .sl-topbar-nav a:hover {
+            background: var(--sl-blue-lighter);
+            color: var(--sl-blue);
         }
 
-        .nav-link.active {
+        .sl-topbar-nav a.active {
+            background: var(--sl-blue-light);
+            color: var(--sl-blue);
             font-weight: 600;
-            color: var(--accent-neon) !important;
-            background-color: transparent;
         }
 
-        .nav-link.active::after {
-            content: '';
-            position: absolute;
-            bottom: -2px;
-            left: 0;
-            right: 0;
-            height: 2px;
-            background: var(--accent-neon);
-            box-shadow: 0 0 10px var(--accent-neon);
+        .sl-topbar-nav a i { font-size: 15px; }
+
+        .sl-topbar-meta {
+            display: flex;
+            align-items: center;
+            gap: 12px;
         }
 
-        .navbar-text {
-            background-color: var(--secondary-dark);
-            padding: 0.5rem 1rem;
-            border-radius: 0;
-            border-left: 2px solid var(--accent-purple);
+        .sl-store-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: var(--sl-bg);
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--sl-text-secondary);
+        }
+
+        .sl-store-badge i { color: var(--sl-blue); font-size: 14px; }
+
+        /* ── Page Header ── */
+        .sl-page-header {
+            padding: 28px 24px 0;
+        }
+
+        .sl-page-header h2 {
+            margin: 0 0 4px 0;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--sl-text);
+            letter-spacing: -0.3px;
+        }
+
+        .sl-page-header p {
+            margin: 0;
+            font-size: 14px;
+            color: var(--sl-text-secondary);
+        }
+
+        /* ── Main Content ── */
+        .sl-content {
+            padding: 20px 24px 32px;
+            flex: 1;
+        }
+
+        /* ── Cards ── */
+        .sl-card {
+            background: var(--sl-surface);
+            border: 1px solid var(--sl-border);
+            border-radius: var(--sl-radius);
+            box-shadow: var(--sl-shadow-sm);
+            overflow: hidden;
+        }
+
+        .sl-card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--sl-border-light);
             font-weight: 600;
-            letter-spacing: 0;
-            color: var(--text-primary);
+            font-size: 14px;
+            color: var(--sl-text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--sl-surface);
         }
 
-        /* Sharp Alert Styles */
-        .alert {
+        .sl-card-header i { color: var(--sl-blue); font-size: 16px; }
+
+        .sl-card-body {
+            padding: 20px;
+        }
+
+        .sl-card-footer {
+            padding: 14px 20px;
+            border-top: 1px solid var(--sl-border-light);
+            background: var(--sl-bg);
+        }
+
+        /* ── Buttons ── */
+        .sl-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: var(--sl-radius-sm);
+            font-size: 13px;
+            font-weight: 600;
+            font-family: var(--sl-font);
+            line-height: 1.4;
+            cursor: pointer;
+            border: 1px solid transparent;
+            text-decoration: none;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .sl-btn:active { transform: scale(0.98); }
+
+        .sl-btn-primary {
+            background: var(--sl-blue);
+            color: #fff;
+            border-color: var(--sl-blue);
+        }
+        .sl-btn-primary:hover {
+            background: var(--sl-blue-hover);
+            border-color: var(--sl-blue-hover);
+        }
+
+        .sl-btn-secondary {
+            background: var(--sl-surface);
+            color: var(--sl-text);
+            border-color: var(--sl-border);
+        }
+        .sl-btn-secondary:hover {
+            background: var(--sl-surface-hover);
+            border-color: #D1D5DB;
+        }
+
+        .sl-btn-danger {
+            background: var(--sl-surface);
+            color: var(--sl-danger);
+            border-color: var(--sl-danger);
+        }
+        .sl-btn-danger:hover {
+            background: var(--sl-danger-light);
+        }
+
+        .sl-btn-success {
+            background: var(--sl-success);
+            color: #fff;
+            border-color: var(--sl-success);
+        }
+        .sl-btn-success:hover {
+            background: #059669;
+            border-color: #059669;
+        }
+
+        .sl-btn-sm {
+            padding: 5px 12px;
+            font-size: 12px;
+            border-radius: var(--sl-radius-sm);
+        }
+
+        .sl-btn-lg {
+            padding: 10px 24px;
+            font-size: 15px;
+            border-radius: var(--sl-radius);
+        }
+
+        .sl-btn-icon {
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border-radius: var(--sl-radius-sm);
+        }
+
+        /* ── Links ── */
+        .sl-link {
+            color: var(--sl-blue);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .sl-link:hover { text-decoration: underline; color: var(--sl-blue-hover); }
+
+        /* ── Alerts ── */
+        .sl-alert {
+            padding: 12px 16px;
+            border-radius: var(--sl-radius);
+            font-size: 13px;
+            font-weight: 500;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 16px;
+            border: 1px solid transparent;
+        }
+
+        .sl-alert-success {
+            background: var(--sl-success-light);
+            border-color: #A7F3D0;
+            color: #065F46;
+        }
+        .sl-alert-error {
+            background: var(--sl-danger-light);
+            border-color: #FECACA;
+            color: #991B1B;
+        }
+        .sl-alert-warning {
+            background: var(--sl-warning-light);
+            border-color: #FDE68A;
+            color: #92400E;
+        }
+        .sl-alert-info {
+            background: var(--sl-info-light);
+            border-color: #BFDBFE;
+            color: #1E40AF;
+        }
+
+        .sl-alert i { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+        /* ── Badges ── */
+        .sl-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            line-height: 1.4;
+        }
+
+        .sl-badge-success { background: var(--sl-success-light); color: #065F46; }
+        .sl-badge-danger  { background: var(--sl-danger-light);  color: #991B1B; }
+        .sl-badge-warning { background: var(--sl-warning-light); color: #92400E; }
+        .sl-badge-info    { background: var(--sl-info-light);    color: #1E40AF; }
+        .sl-badge-neutral { background: #F3F4F6; color: #374151; }
+
+        /* ── Forms ── */
+        .sl-form-group {
+            margin-bottom: 16px;
+        }
+
+        .sl-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--sl-text);
+            margin-bottom: 6px;
+        }
+
+        .sl-label-hint {
+            font-weight: 400;
+            color: var(--sl-text-muted);
+            font-size: 12px;
+        }
+
+        .sl-input,
+        .sl-select,
+        .sl-textarea {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid var(--sl-border);
+            border-radius: var(--sl-radius-sm);
+            font-size: 14px;
+            font-family: var(--sl-font);
+            color: var(--sl-text);
+            background: var(--sl-surface);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .sl-input:focus,
+        .sl-select:focus,
+        .sl-textarea:focus {
+            outline: none;
+            border-color: var(--sl-blue);
+            box-shadow: 0 0 0 3px rgba(25, 118, 210, 0.1);
+        }
+
+        .sl-input::placeholder { color: var(--sl-text-muted); }
+
+        .sl-input-group {
+            display: flex;
+            border-radius: var(--sl-radius-sm);
+            overflow: hidden;
+            border: 1px solid var(--sl-border);
+        }
+
+        .sl-input-group .sl-input {
             border: none;
             border-radius: 0;
-            border-left: 3px solid;
+            flex: 1;
+        }
+
+        .sl-input-group-text {
+            padding: 9px 12px;
+            background: var(--sl-bg);
+            font-size: 13px;
+            color: var(--sl-text-secondary);
+            border-right: 1px solid var(--sl-border);
+            white-space: nowrap;
+        }
+
+        .sl-hint {
+            font-size: 12px;
+            color: var(--sl-text-muted);
+            margin-top: 4px;
+        }
+
+        .sl-hint-warning { color: #92400E; }
+
+        /* ── Form Check / Switch ── */
+        .sl-check-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .sl-check-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--sl-bg);
+            border-radius: var(--sl-radius-sm);
+            border: 1px solid var(--sl-border-light);
+        }
+
+        .sl-check-item input[type="checkbox"] {
+            margin-top: 2px;
+            width: 16px;
+            height: 16px;
+            accent-color: var(--sl-blue);
+            flex-shrink: 0;
+        }
+
+        .sl-check-label {
+            font-size: 13px;
             font-weight: 500;
-            padding: 1rem 1.5rem;
-            animation: slideIn 0.3s ease;
-            background: var(--secondary-dark);
+            color: var(--sl-text);
         }
 
-        .alert-success {
-            border-left-color: var(--success-neon);
-            color: var(--text-primary);
+        .sl-check-label small {
+            display: block;
+            font-weight: 400;
+            color: var(--sl-text-muted);
+            margin-top: 2px;
         }
 
-        .alert-danger {
-            border-left-color: var(--danger-neon);
-            color: var(--text-primary);
+        /* ── Tables ── */
+        .sl-table-wrap {
+            overflow-x: auto;
         }
 
-        .alert-warning {
-            border-left-color: var(--warning-neon);
-            color: var(--text-primary);
+        .sl-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
         }
 
-        .alert-info {
-            border-left-color: var(--accent-neon);
-            color: var(--text-primary);
-        }
-
-        .alert .btn-close {
-            filter: brightness(0) invert(1);
-        }
-
-        /* Sharp Card Styles - Theme Aware Glassmorphism */
-        .card {
-            border: 1px solid var(--border-color);
-            border-radius: 0;
-            background: var(--card-bg);
-            backdrop-filter: blur(10px);
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-            transition: all 0.3s ease;
-        }
-
-        .card:hover {
-            border-color: var(--accent-neon);
-            box-shadow: 0 0 20px var(--card-hover-shadow);
-        }
-
-        .card-header {
-            border-bottom: 1px solid var(--border-color);
+        .sl-table thead th {
+            padding: 10px 14px;
+            text-align: left;
             font-weight: 600;
-            letter-spacing: 0.5px;
-            background: var(--secondary-dark) !important;
-            color: var(--text-primary);
+            font-size: 11px;
             text-transform: uppercase;
-            font-size: 0.875rem;
-        }
-
-        .card-body {
-            background: var(--primary-dark) !important;
-            color: var(--text-primary);
-        }
-
-        .card-footer {
-            background: var(--secondary-dark) !important;
-            color: var(--text-primary);
-            border-top: 1px solid var(--border-color);
-        }
-
-        .shadow-sm {
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2) !important;
-        }
-
-        .shadow-lg {
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3) !important;
-        }
-
-        /* Sharp Button Styles */
-        .btn {
-            font-weight: 600;
             letter-spacing: 0.5px;
-            border-radius: 0;
-            padding: 0.625rem 1.5rem;
-            transition: all 0.2s ease;
-            border: 1px solid;
-            text-transform: uppercase;
-            font-size: 0.875rem;
+            color: var(--sl-text-muted);
+            border-bottom: 1px solid var(--sl-border);
+            background: var(--sl-bg);
+            white-space: nowrap;
         }
 
-        .btn:hover {
-            transform: translateY(-1px);
-            box-shadow: 0 0 15px currentColor;
-        }
-
-        .btn:active {
-            transform: translateY(0);
-        }
-
-        .btn-primary {
-            background: transparent;
-            border-color: var(--accent-neon);
-            color: var(--accent-neon);
-        }
-
-        .btn-primary:hover {
-            background: var(--accent-neon);
-            color: var(--primary-dark);
-        }
-
-        .btn-success {
-            background: transparent;
-            border-color: var(--success-neon);
-            color: var(--success-neon);
-        }
-
-        .btn-success:hover {
-            background: var(--success-neon);
-            color: var(--primary-dark);
-        }
-
-        .btn-danger {
-            background: transparent;
-            border-color: var(--danger-neon);
-            color: var(--danger-neon);
-        }
-
-        .btn-danger:hover {
-            background: var(--danger-neon);
-            color: var(--primary-dark);
-        }
-
-        .btn-outline-secondary {
-            background: transparent;
-            border-color: var(--text-secondary);
-            color: var(--text-secondary);
-        }
-
-        /* Modern Badge Styles */
-        .badge {
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            padding: 0.4rem 0.75rem;
-            border-radius: 0;
-            text-transform: uppercase;
-            font-size: 0.75rem;
-        }
-
-        .bg-success {
-            background-color: var(--success-neon) !important;
-            color: var(--primary-dark) !important;
-        }
-
-        .bg-danger {
-            background-color: var(--danger-neon) !important;
-            color: white !important;
-        }
-
-        .bg-warning {
-            background-color: var(--warning-neon) !important;
-            color: var(--primary-dark) !important;
-        }
-
-        .bg-info {
-            background-color: var(--accent-neon) !important;
-            color: var(--primary-dark) !important;
-        }
-
-        .bg-primary {
-            background-color: var(--accent-purple) !important;
-            color: white !important;
-        }
-
-        /* Sharp Form Controls */
-        .form-control, .form-select {
-            border-radius: 0;
-            border: 1px solid var(--border-color);
-            padding: 0.75rem 1rem;
-            font-weight: 500;
-            transition: all 0.2s ease;
-            background: var(--input-bg);
-            color: var(--text-primary);
-        }
-
-        .form-control:focus, .form-select:focus {
-            border-color: var(--accent-neon);
-            box-shadow: 0 0 0 2px rgba(0, 245, 255, 0.1);
-            background: var(--input-focus-bg);
-        }
-
-        .form-label {
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            margin-bottom: 0.5rem;
-            color: var(--text-secondary);
-            text-transform: uppercase;
-            font-size: 0.75rem;
-        }
-
-        /* Sharp Table Styles */
-        .table {
-            font-size: 0.9rem;
-            color: var(--text-primary);
-            background: var(--primary-dark);
-        }
-
-        .table thead th {
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            font-size: 0.75rem;
-            border-bottom: 2px solid var(--accent-neon);
-            padding: 1rem 0.75rem;
-            background: var(--secondary-dark) !important;
-            color: var(--text-secondary);
-        }
-
-        .table tbody td {
+        .sl-table tbody td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--sl-border-light);
+            color: var(--sl-text);
             vertical-align: middle;
-            padding: 1rem 0.75rem;
-            border-bottom: 1px solid var(--border-color);
-            background: var(--primary-dark) !important;
-            color: var(--text-primary);
         }
 
-        .table tbody tr {
-            background: var(--primary-dark) !important;
+        .sl-table tbody tr:hover {
+            background: var(--sl-blue-lighter);
         }
 
-        .table-hover tbody tr {
-            transition: all 0.2s ease;
+        .sl-table tbody tr:last-child td {
+            border-bottom: none;
         }
 
-        .table-hover tbody tr:hover {
-            background-color: var(--table-hover-bg) !important;
-            border-left: 2px solid var(--accent-neon);
+        /* ── Dividers ── */
+        .sl-divider {
+            border: none;
+            border-top: 1px solid var(--sl-border);
+            margin: 20px 0;
         }
 
-        /* Sharp Pagination */
-        .pagination {
-            gap: 0.5rem;
+        .sl-section-title {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--sl-text-muted);
+            margin: 24px 0 12px 0;
         }
 
-        .page-link {
-            border-radius: 0;
-            border: 1px solid var(--border-color);
-            color: var(--text-secondary);
+        /* ── Grid Layout ── */
+        .sl-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .sl-col { flex: 1; min-width: 240px; }
+        .sl-col-4 { flex: 0 0 calc(33.333% - 12px); min-width: 240px; }
+        .sl-col-6 { flex: 0 0 calc(50% - 8px); min-width: 240px; }
+        .sl-col-8 { flex: 0 0 calc(66.666% - 6px); min-width: 300px; }
+
+        /* ── Stat Card ── */
+        .sl-stat {
+            padding: 16px 20px;
+            background: var(--sl-surface);
+            border: 1px solid var(--sl-border);
+            border-radius: var(--sl-radius);
+        }
+
+        .sl-stat-label {
+            font-size: 12px;
             font-weight: 600;
-            transition: all 0.2s ease;
-            margin: 0;
-            background: var(--secondary-dark);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--sl-text-muted);
+            margin-bottom: 4px;
         }
 
-        .page-link:hover {
-            background-color: var(--accent-neon);
-            border-color: var(--accent-neon);
-            color: var(--primary-dark);
+        .sl-stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--sl-text);
+            letter-spacing: -0.5px;
         }
 
-        .page-item.active .page-link {
-            background-color: var(--accent-neon);
-            border-color: var(--accent-neon);
-            color: var(--primary-dark);
+        /* ── Help / Info Blocks ── */
+        .sl-info-block {
+            padding: 14px 18px;
+            background: var(--sl-blue-lighter);
+            border-left: 3px solid var(--sl-blue);
+            border-radius: 0 var(--sl-radius-sm) var(--sl-radius-sm) 0;
+            font-size: 13px;
+            color: var(--sl-text);
         }
 
-        .page-item.disabled .page-link {
-            background-color: var(--secondary-dark);
-            border-color: var(--border-color);
-            color: var(--border-color);
+        .sl-info-block i { color: var(--sl-blue); }
+
+        .sl-empty-state {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--sl-text-muted);
         }
 
-        /* Animations */
-        @keyframes slideIn {
-            from {
-                opacity: 0;
-                transform: translateX(-10px);
+        .sl-empty-state i {
+            font-size: 40px;
+            color: #D1D5DB;
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        .sl-empty-state h4 {
+            margin: 0 0 6px 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--sl-text);
+        }
+
+        /* ── Toolbar ── */
+        .sl-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .sl-toolbar-spacer { flex: 1; }
+
+        /* ── Responsive ── */
+        @media (max-width: 768px) {
+            .sl-topbar {
+                padding: 0 16px;
+                height: auto;
+                flex-wrap: wrap;
+                padding-top: 10px;
+                padding-bottom: 10px;
             }
-            to {
-                opacity: 1;
-                transform: translateX(0);
+
+            .sl-topbar-nav {
+                order: 3;
+                width: 100%;
+                overflow-x: auto;
+                padding-top: 8px;
+                gap: 0;
+            }
+
+            .sl-topbar-nav a { padding: 6px 10px; font-size: 12px; }
+
+            .sl-col-4, .sl-col-6, .sl-col-8 {
+                flex: 0 0 100%;
+                min-width: 100%;
+            }
+
+            .sl-content, .sl-page-header {
+                padding-left: 16px;
+                padding-right: 16px;
             }
         }
 
-        /* Utility Classes */
-        .fw-semibold {
-            font-weight: 600 !important;
+        /* ── Animations ── */
+        @keyframes slFadeIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to   { opacity: 1; transform: translateY(0); }
         }
 
-        .text-muted {
-            color: var(--text-secondary) !important;
+        .sl-animate-in {
+            animation: slFadeIn 0.2s ease;
         }
 
-        .text-white {
-            color: var(--text-primary) !important;
+        /* ── Page Loader ── */
+        .sl-loader-overlay {
+            position: fixed;
+            inset: 0;
+            background: var(--sl-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
         }
 
-        .bg-light {
-            background-color: var(--secondary-dark) !important;
+        .sl-loader-overlay.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
         }
 
-        .bg-white {
-            background-color: var(--primary-dark) !important;
+        .sl-loader {
+            text-align: center;
         }
 
-        .bg-dark {
-            background-color: var(--primary-dark) !important;
+        .sl-loader-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #E5E7EB;
+            border-top-color: var(--sl-blue);
+            border-radius: 50%;
+            animation: slSpin 0.7s linear infinite;
+            margin: 0 auto 16px;
         }
 
-        .border {
-            border-color: var(--border-color) !important;
+        .sl-loader-logo {
+            width: 48px;
+            height: 48px;
+            background: var(--sl-blue);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            color: #fff;
+            font-size: 22px;
+            animation: slPulse 1.5s ease-in-out infinite;
         }
 
-        /* Override Bootstrap container backgrounds */
-        .container, .container-fluid {
-            background: transparent !important;
+        .sl-loader-text {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--sl-text-secondary);
         }
 
-        /* Ensure all text is visible */
-        p, span, div, td, th, li, a {
-            color: inherit;
+        @keyframes slSpin {
+            to { transform: rotate(360deg); }
         }
 
-        /* Bootstrap Collapse/Accordion */
-        .collapse, .collapsing {
-            background: transparent !important;
+        @keyframes slPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
         }
 
-        /* List groups */
-        .list-group-item {
-            background-color: var(--secondary-dark) !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-primary) !important;
-        }
-
-        .list-group-item:hover {
-            background-color: rgba(0, 245, 255, 0.05) !important;
-        }
-
-        /* Modals */
-        .modal-content {
-            background-color: var(--primary-dark) !important;
-            border: 1px solid var(--border-color);
-            color: var(--text-primary);
-        }
-
-        .modal-header, .modal-footer {
-            background-color: var(--secondary-dark) !important;
-            border-color: var(--border-color) !important;
-        }
-
-        /* Scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: var(--scrollbar-track);
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: var(--accent-neon);
-            border-radius: 4px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: var(--accent-purple);
-        }
-
-        /* Theme Toggle Button */
-        .theme-toggle {
-            background: transparent;
-            border: 1px solid var(--accent-neon);
-            color: var(--accent-neon);
-            padding: 0.5rem 0.75rem;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-size: 1.2rem;
-            line-height: 1;
-            margin-left: 1rem;
-        }
-
-        .theme-toggle:hover {
-            background: var(--accent-neon);
-            color: var(--primary-dark);
-            box-shadow: 0 0 15px var(--accent-neon);
-            transform: rotate(180deg);
-        }
-
-        .theme-toggle i {
-            display: inline-block;
-            transition: transform 0.3s ease;
-        }
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9CA3AF; }
     </style>
     @stack('styles')
 </head>
 <body>
-    <!-- Top Navigation Bar -->
-    <nav class="navbar navbar-expand-lg navbar-dark">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="{{ shop_route('dashboard') }}">
-                <i class="bi bi-box-seam"></i> Magic Product Sync
+
+<!-- Page Loader -->
+<div class="sl-loader-overlay" id="slLoader">
+    <div class="sl-loader">
+        <div class="sl-loader-logo"><i class="bi bi-lightning-charge-fill"></i></div>
+        <div class="sl-loader-spinner"></div>
+        <p class="sl-loader-text">Loading Quick B2B...</p>
+    </div>
+</div>
+
+<div class="sl-app">
+
+    <!-- Top Bar -->
+    <header class="sl-topbar">
+        <a href="{{ shop_route('dashboard') }}" class="sl-topbar-brand">
+            <span class="sl-logo"><i class="bi bi-lightning-charge-fill"></i></span>
+            Quick B2B
+        </a>
+
+        <nav class="sl-topbar-nav">
+            <a href="{{ shop_route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                <i class="bi bi-speedometer2"></i> Dashboard
             </a>
+            <a href="{{ shop_route('settings.index') }}" class="{{ request()->routeIs('settings.index') ? 'active' : '' }}">
+                <i class="bi bi-sliders"></i> Settings
+            </a>
+            <a href="{{ shop_route('help') }}" class="{{ request()->routeIs('help') ? 'active' : '' }}">
+                <i class="bi bi-question-circle"></i> Help
+            </a>
+        </nav>
 
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
+        <div class="sl-topbar-meta">
+            <span class="sl-store-badge">
+                <i class="bi bi-shop"></i> {{ $shop->shop_name }}
+            </span>
+        </div>
+    </header>
 
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ shop_route('dashboard') }}">
-                            <i class="bi bi-speedometer2"></i> Dashboard
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('settings.index') ? 'active' : '' }}" href="{{ shop_route('settings.index') }}">
-                            <i class="bi bi-sliders"></i> Settings
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {{ request()->routeIs('help') ? 'active' : '' }}" href="{{ shop_route('help') }}">
-                            <i class="bi bi-question-circle"></i> Help
-                        </a>
-                    </li>
-                </ul>
-
-                <div class="d-flex align-items-center">
-                    <button id="themeToggle" class="theme-toggle" aria-label="Toggle theme">
-                        <i class="bi bi-sun-fill"></i>
-                    </button>
-                    <div class="navbar-text text-white">
-                        <i class="bi bi-shop"></i> {{ $shop->shop_name }}
-                    </div>
-                </div>
+    <!-- Alert Container (session flashes) -->
+    @if(session('success'))
+        <div class="sl-content" style="padding-bottom:0">
+            <div class="sl-alert sl-alert-success sl-animate-in">
+                <i class="bi bi-check-circle-fill"></i>
+                <div>{!! session('success') !!}</div>
             </div>
         </div>
-    </nav>
-
-    <!-- Alert Container -->
-    <div class="container-fluid mt-3">
-        <div id="alertContainer"></div>
-
-        @if(session('success'))
-            <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-                <i class="bi bi-check-circle-fill me-2"></i>
-                <strong>Success!</strong> {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    @endif
+    @if(session('error'))
+        <div class="sl-content" style="padding-bottom:0">
+            <div class="sl-alert sl-alert-error sl-animate-in">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <div>{!! session('error') !!}</div>
             </div>
-        @endif
-
-        @if(session('error'))
-            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
-                <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                <strong>Error!</strong> {{ session('error') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        @endif
-    </div>
+        </div>
+    @endif
 
     <!-- Main Content -->
-    <main class="container-fluid py-4">
+    <main class="sl-content">
         @yield('content')
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // CSRF Token setup for AJAX requests
-        const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+</div><!-- .sl-app -->
 
-        // Theme Switcher
-        const themeToggle = document.getElementById('themeToggle');
-        const html = document.documentElement;
-        const themeIcon = themeToggle.querySelector('i');
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
-        // Set initial icon based on current theme
-        function updateThemeIcon(theme) {
-            if (theme === 'dark') {
-                themeIcon.className = 'bi bi-moon-fill';
+    // Hide page loader when ready
+    (function() {
+        var loader = document.getElementById('slLoader');
+        if (loader) {
+            if (document.readyState === 'complete') {
+                loader.classList.add('is-hidden');
             } else {
-                themeIcon.className = 'bi bi-sun-fill';
+                window.addEventListener('load', function() {
+                    setTimeout(function() {
+                        loader.classList.add('is-hidden');
+                    }, 200);
+                });
             }
         }
-
-        // Initialize icon on page load
-        const currentTheme = html.getAttribute('data-theme');
-        updateThemeIcon(currentTheme);
-
-        // Toggle theme on button click
-        themeToggle.addEventListener('click', function() {
-            const currentTheme = html.getAttribute('data-theme');
-            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-
-            html.setAttribute('data-theme', newTheme);
-            localStorage.setItem('theme', newTheme);
-            updateThemeIcon(newTheme);
-        });
-
-        // Enhanced alert function with modern styling
-        function showAlert(message, type = 'success') {
-            const alertContainer = document.getElementById('alertContainer');
-            const alert = document.createElement('div');
-
-            const icons = {
-                success: 'bi-check-circle-fill',
-                danger: 'bi-exclamation-triangle-fill',
-                warning: 'bi-exclamation-triangle-fill',
-                info: 'bi-info-circle-fill'
-            };
-
-            const titles = {
-                success: 'Success!',
-                danger: 'Error!',
-                warning: 'Warning!',
-                info: 'Info!'
-            };
-
-            alert.className = `alert alert-${type} alert-dismissible fade show shadow-sm`;
-            alert.style.animation = 'slideInDown 0.3s ease';
-            alert.innerHTML = `
-                <i class="bi ${icons[type]} me-2"></i>
-                <strong>${titles[type]}</strong> ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            `;
-            alertContainer.appendChild(alert);
-
-            // Auto dismiss after 5 seconds
-            setTimeout(() => {
-                alert.classList.remove('show');
-                setTimeout(() => alert.remove(), 300);
-            }, 5000);
-        }
-    </script>
-
-    @stack('scripts')
+    })();
+</script>
+@stack('scripts')
 </body>
 </html>

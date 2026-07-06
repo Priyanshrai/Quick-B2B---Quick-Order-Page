@@ -3,112 +3,126 @@
 @section('title', 'Quick Order Settings')
 
 @section('content')
-<div class="container-fluid">
-    <div class="row mb-4">
-        <div class="col-md-12">
-            <h3><i class="bi bi-sliders"></i> Quick Order Settings</h3>
-            <p class="text-muted">Customize how the Quick Order page looks and behaves for your customers.</p>
-        </div>
-    </div>
 
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="alert alert-danger">{{ session('error') }}</div>
-    @endif
+{{-- Page Header --}}
+<div class="sl-page-header">
+    <h2>Quick Order Settings</h2>
+    <p>Customize how the Quick Order page looks and behaves for your customers.</p>
+</div>
 
-    <div class="row">
-        <div class="col-md-8">
-            <div class="card">
-                <div class="card-body">
-                    <form method="POST" action="{{ shop_route('settings.save') }}" onsubmit="return validateSettingsForm()">
-                        @csrf
+<div class="sl-row" style="margin-top:20px">
 
-                        {{-- Quantity Limits --}}
-                        <h5 class="mb-3">📊 Quantity Limits</h5>
-                        <div class="row g-3 mb-4">
-                            <div class="col-md-6">
-                                <label class="form-label">Minimum Qty</label>
-                                <input type="number" name="min_qty" id="min_qty" class="form-control @error('min_qty') is-invalid @enderror"
+    {{-- Settings Form --}}
+    <div class="sl-col-8">
+        <div class="sl-card">
+            <div class="sl-card-header">
+                <i class="bi bi-sliders"></i> Configuration
+            </div>
+            <div class="sl-card-body">
+                <form method="POST" action="{{ shop_route('settings.save') }}" onsubmit="return validateSettingsForm()">
+                    @csrf
+
+                    {{-- Quantity Limits --}}
+                    <div class="sl-section-title">Quantity Limits</div>
+                    <div class="sl-row">
+                        <div class="sl-col-6">
+                            <div class="sl-form-group">
+                                <label class="sl-label">Minimum Qty <span class="sl-label-hint">(optional)</span></label>
+                                <input type="number" name="min_qty" id="min_qty" class="sl-input @error('min_qty') is-invalid @enderror"
                                        value="{{ old('min_qty', $settings['min_qty'] ?? '') }}" min="1" max="99999" placeholder="No limit">
-                                @error('min_qty')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                                <small class="text-muted">Customer must order at least this many per variant.</small>
+                                <div class="sl-hint">Customer must order at least this many per variant.</div>
+                                @error('min_qty')<div class="sl-hint sl-hint-warning">{{ $message }}</div>@enderror
                             </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Maximum Qty</label>
-                                <input type="number" name="max_qty" id="max_qty" class="form-control @error('max_qty') is-invalid @enderror"
+                        </div>
+                        <div class="sl-col-6">
+                            <div class="sl-form-group">
+                                <label class="sl-label">Maximum Qty <span class="sl-label-hint">(optional)</span></label>
+                                <input type="number" name="max_qty" id="max_qty" class="sl-input @error('max_qty') is-invalid @enderror"
                                        value="{{ old('max_qty', $settings['max_qty'] ?? '') }}" min="1" max="99999" placeholder="No limit">
-                                @error('max_qty')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                                <small class="text-muted">Customer cannot order more than this per variant.</small>
-                            </div>
-                            <div class="col-12">
-                                <div id="qty-validation-msg" class="text-danger" style="display:none;font-size:13px"></div>
+                                <div class="sl-hint">Customer cannot order more than this per variant.</div>
+                                @error('max_qty')<div class="sl-hint sl-hint-warning">{{ $message }}</div>@enderror
                             </div>
                         </div>
+                    </div>
+                    <div id="qty-validation-msg" class="sl-hint sl-hint-warning" style="display:none"></div>
 
-                        {{-- Visibility --}}
-                        <h5 class="mb-3">👁️ Visibility</h5>
-                        <div class="mb-4">
-                            <div class="form-check form-switch mb-2">
-                                <input class="form-check-input" type="checkbox" name="hide_oos" value="1"
-                                       id="hide_oos" {{ ($settings['hide_oos'] ?? true) ? 'checked' : '' }}>
-                                <label class="form-check-label" for="hide_oos">Hide out-of-stock products</label>
-                            </div>
-                            <div class="form-check form-switch mb-2">
-                                <input class="form-check-input" type="checkbox" name="hide_sku" value="1"
-                                       id="hide_sku" {{ ($settings['hide_sku'] ?? false) ? 'checked' : '' }}>
-                                <label class="form-check-label" for="hide_sku">Hide SKU column</label>
-                            </div>
-                            <div class="form-check form-switch mb-2">
-                                <input class="form-check-input" type="checkbox" name="hide_stock" value="1"
-                                       id="hide_stock" {{ ($settings['hide_stock'] ?? false) ? 'checked' : '' }}>
-                                <label class="form-check-label" for="hide_stock">Hide Stock column</label>
-                            </div>
-                            <div class="form-check form-switch mb-2">
-                                <input class="form-check-input" type="checkbox" name="show_images" value="1"
-                                       id="show_images" {{ ($settings['show_images'] ?? false) ? 'checked' : '' }}>
-                                <label class="form-check-label" for="show_images">
-                                    Show product images
-                                    <small class="text-warning">⚠️ May slow down page for large catalogs</small>
-                                </label>
-                            </div>
-                        </div>
+                    <hr class="sl-divider">
 
-                        {{-- Tag Filtering --}}
-                        <h5 class="mb-3">🏷️ Product Tags to Hide</h5>
-                        <div class="mb-4">
-                            <input type="text" name="hide_tags" class="form-control"
-                                   value="{{ implode(', ', $settings['hide_tags'] ?? []) }}"
-                                   placeholder="e.g. clearance, discontinued, wholesale-only">
-                            <small class="text-muted">Comma-separated. Products with these tags won't appear.</small>
-                        </div>
+                    {{-- Visibility --}}
+                    <div class="sl-section-title">Visibility</div>
+                    <div class="sl-check-group">
+                        <label class="sl-check-item">
+                            <input type="checkbox" name="hide_oos" value="1" {{ ($settings['hide_oos'] ?? true) ? 'checked' : '' }}>
+                            <span class="sl-check-label">
+                                Hide out-of-stock products
+                                <small>Products with zero inventory won't appear in the list.</small>
+                            </span>
+                        </label>
+                        <label class="sl-check-item">
+                            <input type="checkbox" name="hide_sku" value="1" {{ ($settings['hide_sku'] ?? false) ? 'checked' : '' }}>
+                            <span class="sl-check-label">
+                                Hide SKU column
+                                <small>Removes the SKU column from the product table.</small>
+                            </span>
+                        </label>
+                        <label class="sl-check-item">
+                            <input type="checkbox" name="hide_stock" value="1" {{ ($settings['hide_stock'] ?? false) ? 'checked' : '' }}>
+                            <span class="sl-check-label">
+                                Hide Stock column
+                                <small>Removes the stock availability column.</small>
+                            </span>
+                        </label>
+                        <label class="sl-check-item">
+                            <input type="checkbox" name="show_images" value="1" {{ ($settings['show_images'] ?? false) ? 'checked' : '' }}>
+                            <span class="sl-check-label">
+                                Show product images
+                                <small>⚠️ May slow down the page for stores with large catalogs.</small>
+                            </span>
+                        </label>
+                    </div>
 
-                        <button type="submit" class="btn btn-primary">💾 Save Settings</button>
-                    </form>
-                </div>
-            </div>
-        </div>
+                    <hr class="sl-divider">
 
-        <div class="col-md-4">
-            <div class="card">
-                <div class="card-header">📋 Quick Order Link</div>
-                <div class="card-body">
-                    @if($shop)
-                        <p>Share this link with your B2B customers:</p>
-                        <div class="input-group">
-                            <input type="text" class="form-control form-control-sm"
-                                   value="{{ route('quick-order.page', ['handle' => $shop->handle]) }}" readonly
-                                   onclick="this.select()">
-                        </div>
-                        <small class="text-muted mt-2 d-block">
-                            Add this link to your store navigation for easy access.
-                        </small>
-                    @endif
-                </div>
+                    {{-- Tag Filtering --}}
+                    <div class="sl-section-title">Product Tags to Hide</div>
+                    <div class="sl-form-group">
+                        <input type="text" name="hide_tags" class="sl-input"
+                               value="{{ implode(', ', $settings['hide_tags'] ?? []) }}"
+                               placeholder="e.g. clearance, discontinued, wholesale-only">
+                        <div class="sl-hint">Comma-separated. Products with these tags won't appear in the list.</div>
+                    </div>
+
+                    <div style="margin-top:20px">
+                        <button type="submit" class="sl-btn sl-btn-primary">
+                            <i class="bi bi-check-lg"></i> Save Settings
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
+
+    {{-- Sidebar --}}
+    <div class="sl-col-4">
+        <div class="sl-card">
+            <div class="sl-card-header">
+                <i class="bi bi-link-45deg"></i> Quick Order Link
+            </div>
+            <div class="sl-card-body">
+                @if($shop)
+                    <p style="font-size:13px;color:var(--sl-text-secondary);margin-bottom:10px">Share this link with your B2B customers:</p>
+                    <div class="sl-input-group">
+                        <span class="sl-input-group-text"><i class="bi bi-link"></i></span>
+                        <input type="text" class="sl-input" style="font-size:12px"
+                               value="{{ route('quick-order.page', ['handle' => $shop->handle]) }}" readonly
+                               onclick="this.select()">
+                    </div>
+                    <div class="sl-hint" style="margin-top:10px">Add this link to your store navigation for easy customer access.</div>
+                @endif
+            </div>
+        </div>
+    </div>
+
 </div>
 
 <script>
@@ -118,17 +132,16 @@ function validateSettingsForm() {
     var msgEl = document.getElementById('qty-validation-msg');
 
     if (min > 0 && max > 0 && min > max) {
-        msgEl.textContent = '❌ Minimum quantity (' + min + ') cannot be greater than maximum quantity (' + max + ').';
+        msgEl.textContent = 'Minimum quantity (' + min + ') cannot be greater than maximum quantity (' + max + ').';
         msgEl.style.display = 'block';
-        document.getElementById('min_qty').classList.add('is-invalid');
-        document.getElementById('max_qty').classList.add('is-invalid');
+        document.getElementById('min_qty').style.borderColor = 'var(--sl-danger)';
+        document.getElementById('max_qty').style.borderColor = 'var(--sl-danger)';
         return false;
     }
 
-    // Clear previous client-side error
     msgEl.style.display = 'none';
-    document.getElementById('min_qty').classList.remove('is-invalid');
-    document.getElementById('max_qty').classList.remove('is-invalid');
+    document.getElementById('min_qty').style.borderColor = '';
+    document.getElementById('max_qty').style.borderColor = '';
     return true;
 }
 </script>

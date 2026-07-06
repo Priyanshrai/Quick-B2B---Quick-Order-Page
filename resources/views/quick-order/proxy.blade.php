@@ -18,7 +18,7 @@
     <title>Quick Order — {{ $shop->shop_name ?? $shop->handle }}</title>
     @include('quick-order.partials.styles')
 </head>
-<body style="margin:0; padding:0; background:#f6f6f7;">
+<body>
 
 <div class="qb-app">
 
@@ -30,34 +30,44 @@
 </div>
 
 <header class="qb-header">
-    <h1>📋 Express Bulk Order</h1>
-    <p>Bulk order products in one click.</p>
+    <h1>Express Bulk Order</h1>
+    <p>Search, select quantities, and add products to cart in one click.</p>
 </header>
 
 <main class="qb-main">
 
     <div class="qb-bar">
-        <button class="btn-upload" onclick="document.getElementById('qb-csv-input').click()">📄 Upload CSV</button>
-        <button class="btn-dark" onclick="window.open(window.qbApiBase + '/sample-csv')">📥 Sample</button>
-        <span class="qb-sep"></span>
-        <button onclick="selectAllVisible()">☑️ Select All</button>
-        <button onclick="clearTableQty()">✖️ Deselect</button>
+        <button class="qb-btn qb-btn-upload" onclick="document.getElementById('qb-csv-input').click()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Upload CSV
+        </button>
+        <a href="#" class="qb-link-download" onclick="event.preventDefault();window.open(window.qbApiBase + '/sample-csv')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Sample CSV
+        </a>
+        <span class="qb-bar-spacer"></span>
+        <button class="qb-btn qb-btn-ghost" onclick="selectAllVisible()">Select All</button>
+        <button class="qb-btn qb-btn-ghost" onclick="clearTableQty()">Clear All</button>
     </div>
 
     <small id="qb-csv-status" hidden></small>
 
     <div class="qb-search-row">
         <select id="qb-filter" class="qb-filter" onchange="filterProducts()">
-            <option value="all">🔍 All</option>
-            <option value="title">📦 Product Name</option>
-            <option value="sku">🔢 SKU</option>
-            <option value="tag">🏷️ Tag</option>
-            <option value="collection">📁 Collection</option>
+            <option value="all">All Fields</option>
+            <option value="title">Product Name</option>
+            <option value="sku">SKU</option>
+            <option value="tag">Tag</option>
+            <option value="collection">Collection</option>
         </select>
-        <input type="search" id="qb-search" class="qb-search" placeholder="Type to search..." oninput="filterProducts()">
+        <div class="qb-search-wrap">
+            <svg class="qb-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="qb-search" class="qb-search" placeholder="Search products by name, SKU, tag or collection..." oninput="filterProducts()">
+        </div>
     </div>
 
     <div class="qb-card">
+    <div class="qb-table-wrap">
     <table id="qb-table">
         <thead>
             <tr>
@@ -70,33 +80,38 @@
             </tr>
         </thead>
         <tbody>
-            <tr><td colspan="{{ $colspan }}">Loading products...</td></tr>
+            <tr><td colspan="{{ $colspan }}" class="qb-loading">Loading products...</td></tr>
         </tbody>
     </table>
+    </div>
 
     <div id="qb-pagination"></div>
     </div>
 
-    <div class="qb-bar" style="margin-top:12px">
-        <button id="qb-btn-cart" onclick="addToCart()" class="btn-primary">🛒 Add to Cart</button>
-        <button id="qb-btn-draft" onclick="createDraftOrder()" class="btn-dark">📧 Draft Order</button>
-        <button id="qb-btn-clear" onclick="clearStoreCart()" class="btn-danger">Clear Cart</button>
+    <div class="qb-actions">
+        <button id="qb-btn-cart" onclick="addToCart()" class="qb-btn qb-btn-primary qb-btn-lg">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+            Add to Cart
+        </button>
+        <button id="qb-btn-draft" onclick="createDraftOrder()" class="qb-btn qb-btn-secondary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            Create Draft Order
+        </button>
     </div>
-    <div id="qb-msg" style="display:none;text-align:center;padding:8px 12px;border-radius:6px;margin-top:8px;font-size:13px;font-weight:500"></div>
-    <p id="qb-selected-info" style="text-align:center;font-size:12px;color:#6d7175;margin-top:4px">
-        All products included (qty=1)
-    </p>
+
+    <div id="qb-msg" style="display:none"></div>
+    <p id="qb-selected-info">All products included (quantity defaults to 1)</p>
 
 </main>
 
 <footer class="qb-footer">
     <div class="qb-help">
-        <p><strong>📄 CSV Columns:</strong> Col1 (SKU/Name/ID), Col2 (Name), Col3 (Qty), Col4 (Tag)</p>
-        <p>🔹 <strong>SKU</strong> = 1 variant &nbsp;|&nbsp; 🔹 <strong>Name</strong> = ALL variants &nbsp;|&nbsp; 🔹 <strong>ID</strong> = specific variant</p>
-        <p>🔹 <strong>Tag</strong> = all products with that tag &nbsp;|&nbsp; Col 2+3+4 are optional, Qty defaults to 1</p>
-        <p style="margin-top:8px"><strong>🛒 Add to Cart</strong> — Adds selected items to your cart via Storefront API.</p>
+        <p><strong>CSV Format:</strong> Col1 = SKU / Name / ID, Col2 = Name (optional), Col3 = Qty (optional), Col4 = Tag (optional)</p>
+        <p><strong>SKU</strong> matches a single variant &nbsp;|&nbsp; <strong>Name</strong> matches all variants &nbsp;|&nbsp; <strong>ID</strong> matches a specific variant</p>
+        <p><strong>Tag</strong> includes all products with that tag &nbsp;|&nbsp; Qty defaults to 1 if not specified</p>
+        <p style="margin-top:8px"><strong>Add to Cart</strong> — Adds selected items directly to your store cart via the Storefront API.</p>
     </div>
-    <small>Powered by QuickB2B — Built with ❤️</small>
+    <small>Powered by <strong>Quick B2B</strong> for SHOPLINE</small>
 </footer>
 
 </div>{{-- .qb-app --}}
