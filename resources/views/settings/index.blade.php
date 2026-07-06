@@ -6,7 +6,7 @@
 
 {{-- Page Header --}}
 <div class="sl-page-header">
-    <h2>Quick Order Settings</h2>
+    <h2>Quick Order Page Settings</h2>
     <p>Customize how the Quick Order page looks and behaves for your customers.</p>
 </div>
 
@@ -24,6 +24,9 @@
 
                     {{-- Quantity Limits --}}
                     <div class="sl-section-title">Quantity Limits</div>
+                    <p style="color:var(--sl-text-secondary);font-size:13px;margin-bottom:14px">
+                        Set global minimum &amp; maximum quantity for all products. Leave empty for no limit.
+                    </p>
                     <div class="sl-row">
                         <div class="sl-col-6">
                             <div class="sl-form-group">
@@ -50,6 +53,9 @@
 
                     {{-- Visibility --}}
                     <div class="sl-section-title">Visibility</div>
+                    <p style="color:var(--sl-text-secondary);font-size:13px;margin-bottom:14px">
+                        Choose which columns &amp; controls to show on the Quick Order page.
+                    </p>
                     <div class="sl-check-group">
                         <label class="sl-check-item">
                             <input type="checkbox" name="hide_oos" value="1" {{ ($settings['hide_oos'] ?? true) ? 'checked' : '' }}>
@@ -72,19 +78,32 @@
                                 <small>Removes the stock availability column.</small>
                             </span>
                         </label>
-                        <label class="sl-check-item">
-                            <input type="checkbox" name="show_images" value="1" {{ ($settings['show_images'] ?? false) ? 'checked' : '' }}>
-                            <span class="sl-check-label">
-                                Show product images
-                                <small>⚠️ May slow down the page for stores with large catalogs.</small>
-                            </span>
-                        </label>
                     </div>
 
                     <hr class="sl-divider">
 
+                    {{-- Product Images --}}
+                    <div class="sl-section-title">Product Images</div>
+                    <p style="color:var(--sl-text-secondary);font-size:13px;margin-bottom:14px">
+                        Show product thumbnails in the table.
+                        <strong style="color:#92400E">⚠️ Enabling this may slow down the page</strong> for stores with many products.
+                    </p>
+                    <label class="sl-check-item">
+                        <input type="checkbox" name="show_images" value="1" {{ ($settings['show_images'] ?? false) ? 'checked' : '' }}>
+                        <span class="sl-check-label">
+                            Show product images
+                            <small>Display product thumbnails in the Quick Order table.</small>
+                        </span>
+                    </label>
+
+                    <hr class="sl-divider">
+
                     {{-- Tag Filtering --}}
-                    <div class="sl-section-title">Product Tags to Hide</div>
+                    <div class="sl-section-title">Product Tags</div>
+                    <p style="color:var(--sl-text-secondary);font-size:13px;margin-bottom:14px">
+                        Products with these tags will be <strong>hidden</strong> from the Quick Order page.
+                        Separate multiple tags with commas.
+                    </p>
                     <div class="sl-form-group">
                         <input type="text" name="hide_tags" class="sl-input"
                                value="{{ implode(', ', $settings['hide_tags'] ?? []) }}"
@@ -92,7 +111,7 @@
                         <div class="sl-hint">Comma-separated. Products with these tags won't appear in the list.</div>
                     </div>
 
-                    <div style="margin-top:20px">
+                    <div style="margin-top:24px;display:flex;justify-content:flex-end">
                         <button type="submit" class="sl-btn sl-btn-primary">
                             <i class="bi bi-check-lg"></i> Save Settings
                         </button>
@@ -119,6 +138,19 @@
                     </div>
                     <div class="sl-hint" style="margin-top:10px">Add this link to your store navigation for easy customer access.</div>
                 @endif
+            </div>
+        </div>
+
+        <div class="sl-card" style="margin-top:16px">
+            <div class="sl-card-header">
+                <i class="bi bi-info-circle"></i> Tips
+            </div>
+            <div class="sl-card-body">
+                <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--sl-text-secondary);line-height:1.8">
+                    <li>Changes apply immediately to the Quick Order page.</li>
+                    <li>Min/Max quantities are enforced on both page and server.</li>
+                    <li>Hidden tags take effect after the next product catalog refresh.</li>
+                </ul>
             </div>
         </div>
     </div>
