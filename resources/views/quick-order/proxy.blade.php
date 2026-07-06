@@ -29,11 +29,6 @@
     <small id="qb-progress-pct"></small>
 </div>
 
-<header class="qb-header">
-    <h1 style="margin:0; font-size:24px;">📋 Express Bulk Order</h1>
-    <p>Bulk order products in one click.</p>
-</header>
-
 <main class="qb-main">
 
     <div class="qb-bar">

@@ -33,14 +33,24 @@ class SettingsController extends Controller
         }
 
         $validated = $request->validate([
-            'min_qty'     => 'nullable|integer|min:1',
-            'max_qty'     => 'nullable|integer|min:1',
+            'min_qty'     => 'nullable|integer|min:1|max:99999',
+            'max_qty'     => 'nullable|integer|min:1|max:99999',
             'hide_oos'    => 'boolean',
             'hide_sku'    => 'boolean',
             'hide_stock'  => 'boolean',
             'hide_tags'   => 'nullable|string|max:500',
             'show_images' => 'boolean',
         ]);
+
+        // Custom validation: min_qty must not exceed max_qty
+        $minQty = $validated['min_qty'] ?? null;
+        $maxQty = $validated['max_qty'] ?? null;
+        if ($minQty && $maxQty && (int) $minQty > (int) $maxQty) {
+            return back()->withInput()->withErrors([
+                'min_qty' => 'Minimum quantity (' . $minQty . ') cannot be greater than maximum quantity (' . $maxQty . ').',
+                'max_qty' => 'Maximum quantity (' . $maxQty . ') cannot be less than minimum quantity (' . $minQty . ').',
+            ]);
+        }
 
         $tags = $validated['hide_tags'] ?? '';
         $tagsArray = $tags ? array_map('trim', explode(',', $tags)) : [];

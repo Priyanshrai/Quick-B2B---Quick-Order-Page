@@ -558,6 +558,11 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('settings.index') ? 'active' : '' }}" href="{{ shop_route('settings.index') }}">
+                            <i class="bi bi-sliders"></i> Settings
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('help') ? 'active' : '' }}" href="{{ shop_route('help') }}">
                             <i class="bi bi-question-circle"></i> Help
                         </a>

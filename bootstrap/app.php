@@ -14,6 +14,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
 
+        $middleware->validateCsrfTokens(except: [
+            'quick-order/*/api/*',
+        ]);
+
         $middleware->alias([
             'auth.shopline' => \App\Http\Middleware\AuthenticateShopline::class,
             'billing.guard' => \App\Http\Middleware\BillingGuard::class,

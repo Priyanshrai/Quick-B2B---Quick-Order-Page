@@ -39,28 +39,37 @@ class CreateDraftOrderJob implements ShouldQueue
         try {
             $api = new ShoplineApiService($shop);
 
-            // Split into batches of 100 if needed
-            $chunks = array_chunk($this->lineItems, 100);
-            $created = [];
+            // Rate-limited chunking: 500 items per draft order, 4 req/sec max
+            $chunkSize = 500;
+            $chunks = array_chunk($this->lineItems, $chunkSize);
+            $totalChunks = count($chunks);
+            $draftOrderIds = [];
 
             foreach ($chunks as $i => $chunk) {
                 $note = 'QuickB2B Order';
-                if (count($chunks) > 1) {
-                    $note .= ' (Part ' . ($i + 1) . ' of ' . count($chunks) . ')';
+                if ($totalChunks > 1) {
+                    $note .= ' (Part ' . ($i + 1) . ' of ' . $totalChunks . ')';
                 }
 
-                $result = $api->createDraftOrder($chunk, $this->email, $note);
-                $created[] = $result['draft_order']['id'] ?? null;
+                $result = $api->createDraftOrder($chunk, note: $note);
+                $draftOrderIds[] = $result['draft_order']['id'] ?? null;
 
-                // Small delay between batches to avoid rate limiting
-                if ($i < count($chunks) - 1) {
-                    sleep(2);
+                // Rate limit: max 4 req/sec → 250ms between calls
+                if ($i < $totalChunks - 1) {
+                    usleep(300000); // 300ms
                 }
+            }
+
+            // Send ONE invoice for the first draft order (combined order)
+            if ($this->email && !empty($draftOrderIds[0])) {
+                $api->sendDraftOrderInvoice($draftOrderIds[0], $this->email);
             }
 
             Log::info('CreateDraftOrderJob: Complete', [
                 'shop_handle' => $shop->handle,
-                'orders'      => count($created),
+                'chunks'      => $totalChunks,
+                'items'       => count($this->lineItems),
+                'order_ids'   => $draftOrderIds,
             ]);
 
         } catch (\Throwable $e) {

@@ -22,7 +22,7 @@
         <div class="col-md-8">
             <div class="card">
                 <div class="card-body">
-                    <form method="POST" action="{{ route('settings.save') }}">
+                    <form method="POST" action="{{ shop_route('settings.save') }}" onsubmit="return validateSettingsForm()">
                         @csrf
 
                         {{-- Quantity Limits --}}
@@ -30,15 +30,20 @@
                         <div class="row g-3 mb-4">
                             <div class="col-md-6">
                                 <label class="form-label">Minimum Qty</label>
-                                <input type="number" name="min_qty" class="form-control"
-                                       value="{{ $settings['min_qty'] ?? '' }}" min="1" placeholder="No limit">
+                                <input type="number" name="min_qty" id="min_qty" class="form-control @error('min_qty') is-invalid @enderror"
+                                       value="{{ old('min_qty', $settings['min_qty'] ?? '') }}" min="1" max="99999" placeholder="No limit">
+                                @error('min_qty')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 <small class="text-muted">Customer must order at least this many per variant.</small>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Maximum Qty</label>
-                                <input type="number" name="max_qty" class="form-control"
-                                       value="{{ $settings['max_qty'] ?? '' }}" min="1" placeholder="No limit">
+                                <input type="number" name="max_qty" id="max_qty" class="form-control @error('max_qty') is-invalid @enderror"
+                                       value="{{ old('max_qty', $settings['max_qty'] ?? '') }}" min="1" max="99999" placeholder="No limit">
+                                @error('max_qty')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                 <small class="text-muted">Customer cannot order more than this per variant.</small>
+                            </div>
+                            <div class="col-12">
+                                <div id="qty-validation-msg" class="text-danger" style="display:none;font-size:13px"></div>
                             </div>
                         </div>
 
@@ -105,4 +110,26 @@
         </div>
     </div>
 </div>
+
+<script>
+function validateSettingsForm() {
+    var min = parseInt(document.getElementById('min_qty').value) || 0;
+    var max = parseInt(document.getElementById('max_qty').value) || 0;
+    var msgEl = document.getElementById('qty-validation-msg');
+
+    if (min > 0 && max > 0 && min > max) {
+        msgEl.textContent = '❌ Minimum quantity (' + min + ') cannot be greater than maximum quantity (' + max + ').';
+        msgEl.style.display = 'block';
+        document.getElementById('min_qty').classList.add('is-invalid');
+        document.getElementById('max_qty').classList.add('is-invalid');
+        return false;
+    }
+
+    // Clear previous client-side error
+    msgEl.style.display = 'none';
+    document.getElementById('min_qty').classList.remove('is-invalid');
+    document.getElementById('max_qty').classList.remove('is-invalid');
+    return true;
+}
+</script>
 @endsection

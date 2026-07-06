@@ -152,11 +152,15 @@ class ShoplineApiService
 
         $url = "https://{$this->shop->handle}.myshopline.com/admin/openapi/{$this->apiVersion}/orders/draft_orders.json";
 
-        $draftOrder = ['line_items' => $lineItems];
+        $draftOrder = [
+            'line_items'          => $lineItems,
+            'calc_sku_stock_mode' => 'real',
+            'stock_reserved'      => false,
+            'language_info'       => [
+                'merchant_language' => strtoupper($this->shop->lang ?? 'EN'),
+            ],
+        ];
 
-        if ($email) {
-            $draftOrder['customer'] = ['email' => $email];
-        }
         if ($note) {
             $draftOrder['note'] = $note;
         }
@@ -175,6 +179,47 @@ class ShoplineApiService
             Log::error('Failed to create draft order', [
                 'shop_handle' => $this->shop->handle,
                 'error'       => $e->getMessage(),
+            ]);
+            throw $e;
+        }
+    }
+
+    /**
+     * Send a draft order invoice email to the customer.
+     */
+    public function sendDraftOrderInvoice(
+        string $draftOrderId,
+        string $toEmail,
+        ?string $subject = null,
+        ?string $customMessage = null
+    ): array {
+        $this->shop->refreshTokenIfNeeded();
+
+        $url = "https://{$this->shop->handle}.myshopline.com/admin/openapi/{$this->apiVersion}/orders/draft_orders/{$draftOrderId}/send_invoice.json";
+
+        $body = ['to' => $toEmail];
+        if ($subject) {
+            $body['subject'] = $subject;
+        }
+        if ($customMessage) {
+            $body['custom_message'] = $customMessage;
+        }
+
+        try {
+            $response = $this->makeRequest('POST', $url, [], $body);
+
+            Log::info('Draft order invoice sent', [
+                'shop_handle'    => $this->shop->handle,
+                'draft_order_id' => $draftOrderId,
+                'to_email'       => $toEmail,
+            ]);
+
+            return $response;
+        } catch (\Exception $e) {
+            Log::error('Failed to send draft order invoice', [
+                'shop_handle'    => $this->shop->handle,
+                'draft_order_id' => $draftOrderId,
+                'error'          => $e->getMessage(),
             ]);
             throw $e;
         }

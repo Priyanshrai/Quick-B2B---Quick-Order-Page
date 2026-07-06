@@ -189,4 +189,5 @@ class PageController extends Controller
             // Column might already exist
         }
     }
+
 }

@@ -141,11 +141,19 @@ class QuickOrderController extends Controller
         }
 
         // Build line items for SHOPLINE draft order
+        $filePath = "quickb2b/{$shop->handle}/products.json";
+        $cache = Storage::exists($filePath) ? json_decode(Storage::get($filePath), true) : [];
+        $variantMap = [];
+        foreach ($cache as $p) {
+            $variantMap[$p['variant_id']] = $p['id'];
+        }
+
         $lineItems = [];
         foreach ($items as $item) {
+            $vid = $item['variant_id'] ?? $item['id'] ?? '';
             $lineItems[] = [
-                'variant_id'     => $item['variant_id'] ?? $item['id'] ?? '',
-                'product_id'     => $item['product_id'] ?? '',
+                'variant_id'     => $vid,
+                'product_id'     => $variantMap[$vid] ?? '',
                 'quantity'       => (int) ($item['quantity'] ?? $item['qty'] ?? 1),
                 'product_source' => 'main_site',
             ];
@@ -165,13 +173,21 @@ class QuickOrderController extends Controller
         // Small order → inline
         try {
             $api = new ShoplineApiService($shop);
-            $result = $api->createDraftOrder($lineItems, $email, 'QuickB2B Order');
+            $result = $api->createDraftOrder($lineItems, note: 'QuickB2B Order');
 
             $draftOrder = $result['draft_order'] ?? [];
+            $draftOrderId = $draftOrder['id'] ?? null;
+
+            // Send invoice if email provided
+            $invoiceSent = false;
+            if ($email && $draftOrderId) {
+                $api->sendDraftOrderInvoice($draftOrderId, $email);
+                $invoiceSent = true;
+            }
 
             return response()->json([
                 'draft_order' => $draftOrder,
-                'message'     => 'Draft order created' . ($email ? ' — invoice sent to ' . $email : ''),
+                'message'     => 'Draft order created' . ($invoiceSent ? ' — invoice sent to ' . $email : ''),
             ]);
         } catch (\Exception $e) {
             Log::error('QuickB2B: Draft order failed', [
