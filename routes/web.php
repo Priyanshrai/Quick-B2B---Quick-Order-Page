@@ -39,6 +39,20 @@ Route::middleware('auth.shopline')->group(function () {
                 ->first();
         }
 
+        // Auto-sync: try to find Quick Order page on store if not in DB
+        if ($shop && !$shop->quick_order_page_id) {
+            try {
+                $api = new \App\Services\ShoplineApiService($shop);
+                $page = $api->findQuickOrderPage();
+                if ($page && !empty($page['id'])) {
+                    $shop->update(['quick_order_page_id' => $page['id']]);
+                    $shop->refresh();
+                }
+            } catch (\Throwable $e) {
+                // Silently skip — page sync is non-critical
+            }
+        }
+
         return view('dashboard', ['shop' => $shop]);
     })->middleware('billing.guard')->name('dashboard');
 
@@ -60,6 +74,10 @@ Route::middleware('auth.shopline')->group(function () {
     Route::post('/page/create', [\App\Http\Controllers\PageController::class, 'createPage'])->name('page.create');
     Route::post('/page/delete', [\App\Http\Controllers\PageController::class, 'deletePage'])->name('page.delete');
     Route::post('/page/sync', [\App\Http\Controllers\PageController::class, 'syncPage'])->name('page.sync');
+
+    // Settings
+    Route::get('/settings', [\App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
+    Route::post('/settings', [\App\Http\Controllers\SettingsController::class, 'save'])->name('settings.save');
 });
 
 // ─── Quick Order Storefront (public, no auth needed) ─────────────
@@ -80,7 +98,7 @@ Route::prefix('quick-order')->group(function () {
         return view('quick-order.proxy', [
             'shop'             => $shop,
             'storefrontToken'  => $shop->storefront_access_token,
-            'settings'         => [], // Phase 6
+            'settings'         => \App\Models\QuickOrderSetting::forShop($shop->id),
         ]);
     })->name('quick-order.page');
 
@@ -91,4 +109,9 @@ Route::prefix('quick-order')->group(function () {
 
     // Draft Order API
     Route::post('/{handle}/api/draft-order', [\App\Http\Controllers\QuickOrderController::class, 'draftOrder']);
+
+    // Sample CSV download
+    Route::get('/{handle}/sample-csv', function () {
+        return response()->download(public_path('sample-order.csv'));
+    })->name('quick-order.sample-csv');
 });

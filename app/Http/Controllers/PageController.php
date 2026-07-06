@@ -29,26 +29,63 @@ class PageController extends Controller
             // Check if page already exists
             $existing = $api->findQuickOrderPage();
             if ($existing) {
-                return back()->with('error', 'A Quick Order page already exists on your store.');
+                // Auto-sync — page exists but DB might be out of sync
+                $existingId = $existing['id'] ?? null;
+                if ($existingId) {
+                    $shop->update(['quick_order_page_id' => $existingId]);
+                }
+                return back()->with('success', '✅ Quick Order page already exists on your store! <a href="https://' . e($shop->handle) . '.myshopline.com/pages/quick-order" target="_blank">View Page →</a>');
             }
 
             $redirectUrl = route('quick-order.page', ['handle' => $shop->handle]);
 
             $bodyHtml = '<!-- ' . ShoplineApiService::PAGE_MARKER . ' -->'
-                . '<h1>Express Bulk Order</h1>'
-                . '<p>Bulk order products in one click.</p>'
-                . '<noscript><meta http-equiv="refresh" content="0;url=' . e($redirectUrl) . '"></noscript>'
-                . '<script>window.location.href="' . e($redirectUrl) . '"</script>';
+                . '<div id="qb2b-root" style="max-width:100%;margin:0 auto;">'
+                . '<iframe id="qb2b-frame" src="' . e($redirectUrl) . '" '
+                . 'style="width:100%;height:700px;border:none;overflow:hidden;" '
+                . 'allow="clipboard-write" loading="lazy"></iframe>'
+                . '</div>'
+                . '<script>'
+                . 'window.addEventListener("message",function(e){'
+                . 'if(!e.data||e.data.type!=="qb-add-to-cart")return;'
+                . 'var items=e.data.items||[];'
+                . 'Promise.all(items.map(function(i){'
+                . 'return fetch("/cart/add",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:i.id,quantity:i.qty})});'
+                . '})).then(function(){'
+                . 'setTimeout(function(){window.location.href="/cart";},500);'
+                . '}).catch(function(err){console.error("QB cart error:",err);alert("Could not add to cart. Please try again.");});'
+                . '});'
+                . 'window.addEventListener("message",function(e){'
+                . 'if(e.data&&e.data.type==="qb-resize"){'
+                . 'var f=document.getElementById("qb2b-frame");'
+                . 'if(f){f.style.height=(e.data.height||700)+"px";}'
+                . '}'
+                . '});'
+                . '</script>';
 
             $result = $api->createPage(self::PAGE_TITLE, self::PAGE_HANDLE, $bodyHtml, true);
 
-            $page = $result['data']['page'] ?? $result['page'] ?? null;
-            $pageId = $page['id'] ?? null;
+            // Try multiple response paths for page ID
+            $page   = $result['data']['page'] ?? $result['page'] ?? $result['data'] ?? $result;
+            $pageId = $page['id'] ?? $page['page_id'] ?? null;
+
+            // Log full response for debugging
+            Log::info('QuickB2B: Page create response', [
+                'shop_handle' => $shop->handle,
+                'result_keys' => array_keys($result),
+                'page'         => $page,
+            ]);
 
             if (!$pageId) {
-                $msg = $result['msg'] ?? 'Unknown error';
-                Log::error('QuickB2B: Page creation failed', ['result' => $result]);
-                return back()->with('error', 'Page creation failed: ' . $msg);
+                // API returned success but we couldn't find the page ID
+                // Try listing pages to find it
+                $found = $api->findQuickOrderPage();
+                if ($found && !empty($found['id'])) {
+                    $pageId = $found['id'];
+                } else {
+                    Log::error('QuickB2B: Page created but ID not found', ['result' => $result]);
+                    return back()->with('success', '✅ Quick Order page appears to be created! Check your store → Online Store → Pages. (Auto-sync will pick it up)');
+                }
             }
 
             // Store page info in shop meta

@@ -41,9 +41,17 @@ class QuickOrderController extends Controller
 
         $allProducts = json_decode(Storage::get($filePath), true) ?: [];
 
-        // Apply settings filters (will be filled in Phase 6)
-        // $settings = \App\Models\QuickOrderSetting::forShop($shop->id);
-        // $allProducts = $this->applySettingsFilters($allProducts, $settings);
+        // Only show active products on Online Store channel
+        $allProducts = array_values(array_filter($allProducts, function ($p) {
+            $scope = $p['published_scope'] ?? '';
+            $status = $p['status'] ?? 'active';
+            return (empty($scope) || str_contains($scope, 'web'))
+                && $status === 'active';
+        }));
+
+        // Apply shop settings filters
+        $settings = \App\Models\QuickOrderSetting::forShop($shop->id);
+        $allProducts = $this->applySettingsFilters($allProducts, $settings);
 
         // Server-side search with filter type
         $q      = trim($request->query('q', ''));
@@ -177,6 +185,34 @@ class QuickOrderController extends Controller
     // ─── Private Helpers ────────────────────────────────────────
 
     /**
+     * Apply shop settings to filter products.
+     */
+    private function applySettingsFilters(array $products, array $settings): array
+    {
+        // Hide out-of-stock
+        if ($settings['hide_oos'] ?? false) {
+            $products = array_values(array_filter($products, function ($p) {
+                if (empty($p['inventory_tracked'])) return true; // untracked = always show
+                return ($p['inventory'] ?? 0) > 0;
+            }));
+        }
+
+        // Hide by tags
+        $hideTags = $settings['hide_tags'] ?? [];
+        if (!empty($hideTags)) {
+            $products = array_values(array_filter($products, function ($p) use ($hideTags) {
+                $productTags = array_map('trim', explode(',', $p['tags'] ?? ''));
+                foreach ($hideTags as $ht) {
+                    if (in_array($ht, $productTags)) return false;
+                }
+                return true;
+            }));
+        }
+
+        return $products;
+    }
+
+    /**
      * Filter products by search query and filter type.
      * Mirrors Shopify QuickB2B filtering logic.
      */
@@ -189,28 +225,24 @@ class QuickOrderController extends Controller
         $q = mb_strtolower($q);
 
         return array_values(array_filter($products, function ($p) use ($q, $filter) {
-            return match ($filter) {
-                'sku'    => str_contains(mb_strtolower($p['sku'] ?? ''), $q),
-                'tag'    => str_contains(mb_strtolower($p['tags'] ?? ''), $q),
-                'collection' => $this->matchInCollections($p['collections'] ?? [], $q),
-                'title'  => str_contains(mb_strtolower($p['title'] ?? ''), $q)
-                         || str_contains(mb_strtolower($p['variant_title'] ?? ''), $q),
-                default  => // 'all' — search across title, variant, SKU, vendor
-                    str_contains(mb_strtolower($p['title'] ?? ''), $q)
-                    || str_contains(mb_strtolower($p['variant_title'] ?? ''), $q)
-                    || str_contains(mb_strtolower($p['sku'] ?? ''), $q)
-                    || str_contains(mb_strtolower($p['vendor'] ?? ''), $q),
-            };
-        });
-    }
+            $t = mb_strtolower($p['title'] ?? '');
+            $v = mb_strtolower($p['variant_title'] ?? '');
+            $s = mb_strtolower($p['sku'] ?? '');
+            $r = mb_strtolower($p['vendor'] ?? '');
+            $g = mb_strtolower($p['tags'] ?? '');
+            $c = $p['collections'] ?? [];
 
-    private function matchInCollections(array $collections, string $q): bool
-    {
-        foreach ($collections as $col) {
-            if (str_contains(mb_strtolower($col), $q)) {
-                return true;
+            switch ($filter) {
+                case 'sku': return str_contains($s, $q);
+                case 'tag': return str_contains($g, $q);
+                case 'collection':
+                    foreach ($c as $col) { if (str_contains(mb_strtolower($col), $q)) return true; }
+                    return false;
+                case 'title': return str_contains($t, $q) || str_contains($v, $q);
+                default: return str_contains($t, $q) || str_contains($v, $q) || str_contains($s, $q) || str_contains($r, $q);
             }
         }
-        return false;
+        ));
     }
+
 }

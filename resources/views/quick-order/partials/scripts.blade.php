@@ -259,88 +259,41 @@
         renderProducts();
     };
 
-    // ─── Add to Cart (Storefront GraphQL) ──────────────────────────
     window.addToCart = async function() {
         var items = [];
         Object.keys(cartItems).forEach(function(vid) {
-            items.push({ variantId: vid, quantity: cartItems[vid] });
+            items.push({ variantId: 'gid://shopline/ProductVariant/' + vid, quantity: cartItems[vid] });
         });
-
-        if (!items.length) {
-            alert('Please enter quantities for at least one product.');
-            return;
-        }
+        if (!items.length) { alert('Please enter quantities first.'); return; }
 
         var btn = document.getElementById('qb-btn-cart');
-        var original = btn.textContent;
-        btn.textContent = 'Adding...';
-        btn.disabled = true;
+        var orig = btn.textContent;
+        btn.textContent = 'Adding...'; btn.disabled = true;
 
         try {
-            var existingCartId = localStorage.getItem('qb_cart_id_' + window.qbHandle);
-
-            if (existingCartId) {
-                // Add to existing cart
-                var result = await storefrontCartLinesAdd(existingCartId, items);
-                if (result && result.cart) {
-                    window.location.href = result.cart.checkoutUrl;
-                    return;
-                }
-                // If cart expired, fall through to create new
-                localStorage.removeItem('qb_cart_id_' + window.qbHandle);
-            }
-
-            // Create new cart
-            var result = await storefrontCartCreate(items);
-            if (result && result.cart) {
-                localStorage.setItem('qb_cart_id_' + window.qbHandle, result.cart.id);
-                if (result.cart.checkoutUrl) {
-                    window.location.href = result.cart.checkoutUrl;
-                }
-            } else if (result && result.userErrors && result.userErrors.length) {
-                alert('Could not add to cart: ' + result.userErrors[0].message);
-            } else {
-                window.open('https://' + window.qbStoreDomain + '/cart', '_blank');
-            }
-        } catch (e) {
-            alert('Cart operation failed. Please try again.');
-        } finally {
-            btn.textContent = original;
-            btn.disabled = false;
-        }
-    };
-
-    async function storefrontCartCreate(items) {
-        return storefrontGraphQL(
-            'mutation cartCreate($input: CartInput!) { cartCreate(input: $input) { cart { id checkoutUrl } userErrors { field message } } }',
-            { input: { lines: items.map(function(i) { return { variantId: i.variantId, quantity: i.quantity }; }), isNeedReturnCartDetail: true } }
-        );
-    }
-
-    async function storefrontCartLinesAdd(cartId, items) {
-        return storefrontGraphQL(
-            'mutation cartLinesAdd($input: CartLinesAddInput!) { cartLinesAdd(input: $input) { cart { id checkoutUrl } userErrors { field message } } }',
-            { input: { cartId: cartId, lines: items.map(function(i) { return { variantId: i.variantId, quantity: i.quantity }; }), isNeedReturnCartDetail: true } }
-        );
-    }
-
-    async function storefrontGraphQL(query, variables) {
-        var resp = await fetch(
-            'https://' + window.qbStoreDomain + '/storefront/graph/v20261201/graphql.json',
-            {
+            var resp = await fetch('https://' + window.qbStoreDomain + '/storefront/graph/v20261201/graphql.json', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + window.qbStorefrontToken },
-                body: JSON.stringify({ query: query, variables: variables })
-            }
-        );
-        var json = await resp.json();
-        if (json.data) {
-            var key = Object.keys(json.data)[0];
-            return json.data[key];
-        }
-        return null;
-    }
+                body: JSON.stringify({
+                    query: 'mutation($input: CartInput!) { cartCreate(input: $input) { cart { id checkoutUrl } userErrors { field message } } }',
+                    variables: { input: { lines: items, isNeedReturnCartDetail: true } }
+                })
+            });
+            var json = await resp.json();
+            console.log('Storefront cartCreate:', json);
 
+            if (json.errors?.length) {
+                alert('Error: ' + json.errors.map(e => e.message).join('; '));
+            } else if (json.data?.cartCreate?.cart?.checkoutUrl) {
+                window.top.location.href = json.data.cartCreate.cart.checkoutUrl;
+            } else if (json.data?.cartCreate?.userErrors?.length) {
+                alert('Cart: ' + json.data.cartCreate.userErrors.map(e => e.message).join('; '));
+            } else {
+                alert('Cart created. Check store.');
+            }
+        } catch(e) { alert('Failed: ' + e.message); }
+        finally { btn.textContent = orig; btn.disabled = false; }
+    };
     // ─── Draft Order ───────────────────────────────────────────────
     window.createDraftOrder = async function() {
         var items = [];

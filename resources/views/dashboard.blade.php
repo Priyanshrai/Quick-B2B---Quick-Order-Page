@@ -62,11 +62,11 @@
                             ⚠️ Menu link is manual — add via Online Store → Navigation
                         </p>
                         <div class="d-flex gap-2">
-                            <form method="POST" action="{{ route('page.sync') }}" style="display:inline;">
+                            <form method="POST" action="{{ shop_route('page.sync') }}" style="display:inline;">
                                 @csrf
                                 <button type="submit" class="btn btn-outline-secondary btn-sm">🔄 Sync</button>
                             </form>
-                            <form method="POST" action="{{ route('page.delete') }}" style="display:inline;"
+                            <form method="POST" action="{{ shop_route('page.delete') }}" style="display:inline;"
                                   onsubmit="return confirm('Delete the Quick Order page from your store? This cannot be undone.')">
                                 @csrf
                                 <button type="submit" class="btn btn-outline-danger btn-sm">🗑️ Delete</button>
@@ -74,7 +74,7 @@
                         </div>
                     @else
                         <p class="mb-3" style="color: var(--text-primary);">Create a Quick Order page on your store.</p>
-                        <form method="POST" action="{{ route('page.create') }}">
+                        <form method="POST" action="{{ shop_route('page.create') }}">
                             @csrf
                             <button type="submit" class="btn btn-primary btn-sm">
                                 🚀 Create Page

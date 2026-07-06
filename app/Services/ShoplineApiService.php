@@ -199,6 +199,7 @@ class ShoplineApiService
                 'handle'           => $handle,
                 'body_html'        => $bodyHtml,
                 'published_status' => $published,
+                'author'           => 'QuickB2B App',
             ],
         ]);
 
@@ -257,9 +258,27 @@ class ShoplineApiService
 
         $url = "https://{$this->shop->handle}.myshopline.com/admin/openapi/{$this->apiVersion}/store/page/customize/list.json";
 
-        $response = $this->makeRequest('POST', $url, [], []);
+        $response = $this->makeRequest('POST', $url, [], [
+            'req' => [
+                'page_size' => 50,
+                'page_num'  => 1,
+            ],
+        ]);
 
-        return $response['data']['pages'] ?? $response['pages'] ?? [];
+        // Try multiple response paths
+        $pages = $response['data']['pages'] ?? $response['data']['list'] ?? $response['pages'] ?? $response['data'] ?? [];
+
+        if (isset($pages['list'])) {
+            $pages = $pages['list'];
+        }
+
+        Log::info('List pages response', [
+            'shop_handle' => $this->shop->handle,
+            'keys'        => array_keys($response),
+            'page_count'  => is_array($pages) ? count($pages) : 'not_array',
+        ]);
+
+        return is_array($pages) ? $pages : [];
     }
 
     /**
@@ -412,7 +431,7 @@ class ShoplineApiService
                 'GET' => $request->get($url),
                 'POST' => $request->post($url, $body),
                 'PUT' => $request->put($url, $body),
-                'DELETE' => $request->delete($url),
+                'DELETE' => $request->send('DELETE', $url, ['json' => $body]),
                 default => throw new \Exception("Unsupported HTTP method: {$method}"),
             };
 
