@@ -143,13 +143,28 @@
 
         <div class="sl-card" style="margin-top:16px">
             <div class="sl-card-header">
+                <i class="bi bi-arrow-repeat"></i> Refresh Catalog
+            </div>
+            <div class="sl-card-body">
+                <p style="font-size:13px;color:var(--sl-text-secondary);margin-bottom:12px">
+                    After changing tag filters or visibility settings, refresh the catalog to apply changes immediately.
+                </p>
+                <button type="button" id="btn-refresh-catalog" class="sl-btn sl-btn-primary sl-btn-sm" onclick="refreshCatalog()">
+                    <i class="bi bi-arrow-repeat"></i> Refresh Now
+                </button>
+                <div id="refresh-status" class="sl-hint" style="margin-top:8px;display:none"></div>
+            </div>
+        </div>
+
+        <div class="sl-card" style="margin-top:16px">
+            <div class="sl-card-header">
                 <i class="bi bi-info-circle"></i> Tips
             </div>
             <div class="sl-card-body">
                 <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--sl-text-secondary);line-height:1.8">
                     <li>Changes apply immediately to the Quick Order page.</li>
                     <li>Min/Max quantities are enforced on both page and server.</li>
-                    <li>Hidden tags take effect after the next product catalog refresh.</li>
+                    <li>Use <strong>Refresh Catalog</strong> above after changing tag or visibility settings.</li>
                 </ul>
             </div>
         </div>
@@ -172,9 +187,91 @@ function validateSettingsForm() {
     }
 
     msgEl.style.display = 'none';
-    document.getElementById('min_qty').style.borderColor = '';
-    document.getElementById('max_qty').style.borderColor = '';
     return true;
 }
+
+function refreshCatalog() {
+    var btn = document.getElementById('btn-refresh-catalog');
+    var status = document.getElementById('refresh-status');
+    if (btn.disabled) return; // already running
+
+    btn.disabled = true;
+    btn.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:slSpin 0.7s linear infinite;margin-right:4px;vertical-align:middle"></span> Starting...';
+    status.style.display = 'block';
+    status.textContent = 'Starting catalog refresh...';
+    status.style.color = 'var(--sl-text-secondary)';
+
+    fetch('{{ url("/quick-order/" . $shop->handle . "/api/products/refresh") }}', {
+        method: 'POST',
+        headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content') }
+    })
+    .then(function(r) { return r.json(); })
+    .then(function() {
+        pollCatalogStatus();
+    })
+    .catch(function() {
+        status.textContent = 'Failed to start refresh. Please try again.';
+        status.style.color = '#991B1B';
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Refresh Now';
+    });
+}
+
+var pollTimer = null;
+function pollCatalogStatus() {
+    var btn = document.getElementById('btn-refresh-catalog');
+    var status = document.getElementById('refresh-status');
+    status.style.display = 'block';
+
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(function() {
+        fetch('{{ url("/quick-order/" . $shop->handle . "/api/products/status") }}')
+            .then(function(r) { return r.json(); })
+            .then(function(s) {
+                var running = ['starting','querying','processing','downloading','parsing'].indexOf(s.status) >= 0;
+                if (running) {
+                    btn.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:slSpin 0.7s linear infinite;margin-right:4px;vertical-align:middle"></span> Refreshing ' + (s.percent || 0) + '%';
+                    status.textContent = (s.records ? s.records + ' records processed...' : 'Processing product catalog...');
+                    status.style.color = 'var(--sl-text-secondary)';
+                } else if (s.status === 'complete') {
+                    clearInterval(pollTimer);
+                    pollTimer = null;
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-check-lg"></i> Done';
+                    status.textContent = 'Catalog refreshed successfully! Products are up to date.';
+                    status.style.color = '#065F46';
+                    setTimeout(function() {
+                        btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Refresh Now';
+                    }, 5000);
+                } else {
+                    clearInterval(pollTimer);
+                    pollTimer = null;
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Refresh Now';
+                    status.style.display = 'none';
+                }
+            });
+    }, 3000);
+}
+
+// On page load: check if catalog refresh is already running
+(function() {
+    fetch('{{ url("/quick-order/" . $shop->handle . "/api/products/status") }}')
+        .then(function(r) { return r.json(); })
+        .then(function(s) {
+            var running = ['starting','querying','processing','downloading','parsing'].indexOf(s.status) >= 0;
+            if (running) {
+                var btn = document.getElementById('btn-refresh-catalog');
+                var status = document.getElementById('refresh-status');
+                btn.disabled = true;
+                btn.innerHTML = '<span style="display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:slSpin 0.7s linear infinite;margin-right:4px;vertical-align:middle"></span> Refreshing ' + (s.percent || 0) + '%';
+                status.style.display = 'block';
+                status.textContent = (s.records ? s.records + ' records processed...' : 'Catalog refresh in progress...');
+                status.style.color = 'var(--sl-text-secondary)';
+                pollCatalogStatus();
+            }
+        })
+        .catch(function() {});
+})();
 </script>
 @endsection
