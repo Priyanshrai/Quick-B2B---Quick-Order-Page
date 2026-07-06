@@ -59,14 +59,17 @@
 
         * { box-sizing: border-box; }
 
-        body {
+        html, body {
+            width: 100%;
+            max-width: 100%;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
             font-family: var(--sl-font);
             font-size: 14px;
             line-height: 1.5;
             color: var(--sl-text);
             background: var(--sl-bg);
-            margin: 0;
-            padding: 0;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
         }
@@ -75,7 +78,8 @@
         .sl-app {
             display: flex;
             flex-direction: column;
-            min-height: 100vh;
+            width: 100%;
+            max-width: 100%;
         }
 
         /* ── Top Bar ── */
@@ -169,7 +173,7 @@
 
         /* ── Page Header ── */
         .sl-page-header {
-            padding: 28px 24px 0;
+            padding: 20px 24px 0;
         }
 
         .sl-page-header h2 {
@@ -188,8 +192,7 @@
 
         /* ── Main Content ── */
         .sl-content {
-            padding: 20px 24px 32px;
-            flex: 1;
+            padding: 16px 24px 20px;
         }
 
         /* ── Cards ── */
@@ -714,11 +717,9 @@
             50% { transform: scale(1.08); }
         }
 
-        /* ── Scrollbar ── */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #9CA3AF; }
+        /* ── Scrollbar — hidden (app runs inside Shopline iframe) ── */
+        html { scrollbar-width: none; -ms-overflow-style: none; }
+        ::-webkit-scrollbar { display: none; width: 0; height: 0; }
     </style>
     @stack('styles')
 </head>
@@ -763,7 +764,7 @@
 
     <!-- Alert Container (session flashes) -->
     @if(session('success'))
-        <div class="sl-content" style="padding-bottom:0">
+        <div style="padding:16px 24px 0">
             <div class="sl-alert sl-alert-success sl-animate-in">
                 <i class="bi bi-check-circle-fill"></i>
                 <div>{!! session('success') !!}</div>
@@ -771,7 +772,7 @@
         </div>
     @endif
     @if(session('error'))
-        <div class="sl-content" style="padding-bottom:0">
+        <div style="padding:16px 24px 0">
             <div class="sl-alert sl-alert-error sl-animate-in">
                 <i class="bi bi-exclamation-triangle-fill"></i>
                 <div>{!! session('error') !!}</div>
@@ -787,8 +788,14 @@
 </div><!-- .sl-app -->
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/@shoplinedev/appbridge@1"></script>
 <script>
     const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+    // Initialize App Bridge — handles iframe auto-resize
+    if (window.AppBridge) {
+        window.appBridge = new AppBridge({ apiKey: '{{ config('shopline.app_key') }}' });
+    }
 
     // Hide page loader when ready
     (function() {

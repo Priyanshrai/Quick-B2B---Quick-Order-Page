@@ -4,6 +4,12 @@
    Clean, professional customer-facing bulk order page
    ================================================================ */
 
+body {
+    margin: 0;
+    padding: 0;
+    background: #F5F7FA;
+}
+
 :root {
     --qb-blue:        #1976D2;
     --qb-blue-hover:  #1565C0;
@@ -34,6 +40,8 @@
     font-size: 14px;
     line-height: 1.5;
     background: var(--qb-bg);
+    margin: 0;
+    padding: 0;
     min-height: 100vh;
     -webkit-font-smoothing: antialiased;
 }
