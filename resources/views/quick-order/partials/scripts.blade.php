@@ -17,11 +17,26 @@
     var minQty     = S.min_qty ? parseInt(S.min_qty) : 1;
     var maxQty     = S.max_qty ? parseInt(S.max_qty) : 0; // 0 = no limit
 
-    // ─── Helper ────────────────────────────────────────────────────
+    // ─── Helpers ───────────────────────────────────────────────────
     function escapeHtml(str) {
         var div = document.createElement('div');
         div.textContent = str;
         return div.innerHTML;
+    }
+
+    function qbMsg(type, text) {
+        var el = document.getElementById('qb-msg');
+        if (!el) return;
+        el.textContent = text;
+        el.style.display = 'block';
+        var colors = { error: '#fff0f0', success: '#e8f5e9', warning: '#fff9ed' };
+        var borders = { error: '#c62828', success: '#2e7d32', warning: '#f0ad4e' };
+        var texts = { error: '#c62828', success: '#2e7d32', warning: '#e65100' };
+        el.style.background = colors[type] || colors.error;
+        el.style.border = '1px solid ' + (borders[type] || borders.error);
+        el.style.color = texts[type] || texts.error;
+        clearTimeout(el._timer);
+        if (type === 'success') el._timer = setTimeout(function() { el.style.display = 'none'; }, 5000);
     }
 
     // ─── Load Products ─────────────────────────────────────────────
@@ -232,16 +247,16 @@
         var id = input.dataset.id;
         var qty = parseInt(input.value) || 0;
 
-        // Enforce min/max quantity
+        // Validate and highlight, but DON'T auto-change the value
+        var valid = true;
         if (qty > 0 && qty < minQty) {
-            qty = minQty;
-            input.value = minQty;
-            flashInput(input);
-        }
-        if (maxQty > 0 && qty > maxQty) {
-            qty = maxQty;
-            input.value = maxQty;
-            flashInput(input);
+            markInvalid(input, 'Min ' + minQty);
+            valid = false;
+        } else if (maxQty > 0 && qty > maxQty) {
+            markInvalid(input, 'Max ' + maxQty);
+            valid = false;
+        } else {
+            markValid(input);
         }
 
         if (qty > 0) cartItems[id] = qty;
@@ -249,10 +264,16 @@
         updateCartCount();
     };
 
-    function flashInput(input) {
-        input.style.borderColor = '#f0ad4e';
-        input.style.background = '#fff9ed';
-        setTimeout(function() { input.style.borderColor = ''; input.style.background = ''; }, 1500);
+    function markInvalid(input, msg) {
+        input.style.borderColor = '#c62828';
+        input.style.background = '#fff5f5';
+        input.title = msg;
+    }
+
+    function markValid(input) {
+        input.style.borderColor = '';
+        input.style.background = '';
+        input.title = '';
     }
 
     window.clearTableQty = function() {
@@ -287,16 +308,19 @@
         Object.keys(cartItems).forEach(function(vid) {
             allItems.push({ variantId: 'gid://shopline/ProductVariant/' + vid, quantity: cartItems[vid] });
         });
-        if (!allItems.length) { alert('Please enter quantities first.'); return; }
+        if (!allItems.length) { qbMsg('error', '⚠️ Please enter quantities first.'); return; }
 
         // Validate min/max quantities before submitting
-        var invalid = [];
+        var belowMin = 0, aboveMax = 0;
         allItems.forEach(function(item) {
-            if (item.quantity < minQty) invalid.push('Qty ' + item.quantity + ' is below minimum (' + minQty + ')');
-            if (maxQty > 0 && item.quantity > maxQty) invalid.push('Qty ' + item.quantity + ' exceeds maximum (' + maxQty + ')');
+            if (item.quantity < minQty) belowMin++;
+            if (maxQty > 0 && item.quantity > maxQty) aboveMax++;
         });
-        if (invalid.length) {
-            alert('⚠️ Please fix the following:\n• ' + [...new Set(invalid)].join('\n• '));
+        if (belowMin || aboveMax) {
+            var parts = [];
+            if (belowMin) parts.push(belowMin + ' item(s) below min qty (' + minQty + ')');
+            if (aboveMax) parts.push(aboveMax + ' item(s) above max qty (' + maxQty + ')');
+            qbMsg('error', '⚠️ ' + parts.join(' | ') + '. Fix highlighted fields.');
             return;
         }
 
@@ -330,7 +354,7 @@
                 window.top.location.href = 'https://' + window.qbStoreDomain + '/cart';
             }
         } catch(e) {
-            alert(e.message || 'Cart failed');
+            qbMsg('error', '❌ ' + (e.message || 'Cart failed'));
             btn.textContent = orig;
             btn.disabled = false;
         }
@@ -357,18 +381,21 @@
         });
 
         if (!items.length) {
-            alert('Please enter quantities for at least one product.');
+            qbMsg('error', '⚠️ Please enter quantities for at least one product.');
             return;
         }
 
         // Validate min/max quantities
-        var invalidDraft = [];
+        var belowMinD = 0, aboveMaxD = 0;
         items.forEach(function(item) {
-            if (item.quantity < minQty) invalidDraft.push('Qty ' + item.quantity + ' is below minimum (' + minQty + ')');
-            if (maxQty > 0 && item.quantity > maxQty) invalidDraft.push('Qty ' + item.quantity + ' exceeds maximum (' + maxQty + ')');
+            if (item.quantity < minQty) belowMinD++;
+            if (maxQty > 0 && item.quantity > maxQty) aboveMaxD++;
         });
-        if (invalidDraft.length) {
-            alert('⚠️ Please fix the following:\n• ' + [...new Set(invalidDraft)].join('\n• '));
+        if (belowMinD || aboveMaxD) {
+            var partsD = [];
+            if (belowMinD) partsD.push(belowMinD + ' item(s) below min qty (' + minQty + ')');
+            if (aboveMaxD) partsD.push(aboveMaxD + ' item(s) above max qty (' + maxQty + ')');
+            qbMsg('error', '⚠️ ' + partsD.join(' | ') + '. Fix highlighted fields.');
             return;
         }
 
@@ -390,14 +417,14 @@
             var data = await resp.json();
 
             if (data.error) {
-                alert(data.error);
+                qbMsg('error', '❌ ' + data.error);
             } else if (data.queued) {
-                alert(data.message);
+                qbMsg('success', '✅ ' + data.message);
             } else {
-                alert('✅ Draft order created! ' + (data.message || ''));
+                qbMsg('success', '✅ Draft order created! ' + (data.message || ''));
             }
         } catch (e) {
-            alert('Draft order failed. Please try again.');
+            qbMsg('error', '❌ Draft order failed. Please try again.');
         } finally {
             btn.textContent = original;
             btn.disabled = false;

@@ -29,6 +29,11 @@
     <small id="qb-progress-pct"></small>
 </div>
 
+<header class="qb-header">
+    <h1>📋 Express Bulk Order</h1>
+    <p>Bulk order products in one click.</p>
+</header>
+
 <main class="qb-main">
 
     <div class="qb-bar">
@@ -77,6 +82,7 @@
         <button id="qb-btn-draft" onclick="createDraftOrder()" class="btn-dark">📧 Draft Order</button>
         <button id="qb-btn-clear" onclick="clearStoreCart()" class="btn-danger">Clear Cart</button>
     </div>
+    <div id="qb-msg" style="display:none;text-align:center;padding:8px 12px;border-radius:6px;margin-top:8px;font-size:13px;font-weight:500"></div>
     <p id="qb-selected-info" style="text-align:center;font-size:12px;color:#6d7175;margin-top:4px">
         All products included (qty=1)
     </p>

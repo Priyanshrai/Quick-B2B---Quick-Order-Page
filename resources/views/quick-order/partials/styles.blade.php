@@ -45,7 +45,7 @@
 .btn-danger:hover   { background:#f6f6f7 }
 
 /* Layout */
-.qb-header          { text-align:center; margin-bottom:24px }
+.qb-header          { text-align:center; padding:32px 20px 8px; margin-bottom:24px }
 .qb-header p        { color:#6d7175; margin:8px 0 0 0 }
 .qb-main            { max-width:960px; margin:0 auto; padding:0 20px }
 .qb-bar             { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:8px; align-items:center }
