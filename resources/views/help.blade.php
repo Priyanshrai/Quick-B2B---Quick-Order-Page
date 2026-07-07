@@ -77,7 +77,7 @@
 
                 <div>
                     <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:700">Are prices shown in my store currency?</h4>
-                    <p style="margin:0;font-size:13px;color:var(--sl-text-secondary)">Yes! QuickB2B automatically detects your store's currency and displays prices accordingly.</p>
+                    <p style="margin:0;font-size:13px;color:var(--sl-text-secondary)">Yes, prices are displayed in your SHOPLINE store's default currency. Currency symbols are coming soon — for now, prices show as plain numbers which customers easily understand.</p>
                 </div>
 
                 <div>
@@ -90,7 +90,35 @@
                     <p style="margin:0;font-size:13px;color:var(--sl-text-secondary)">Yes! In <strong>Settings → Product Tags</strong>, enter comma-separated tags. Any product with those tags will be hidden from the Quick Order page.</p>
                 </div>
 
+                <div>
+                    <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:700">How does language translation work?</h4>
+                    <p style="margin:0;font-size:13px;color:var(--sl-text-secondary)">The Quick Order page automatically detects your store language and translates labels accordingly (English, Chinese, Japanese supported). Customers can also manually switch languages using the 🌐 dropdown in the page footer.</p>
+                </div>
+
+                <div>
+                    <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:700">What happens with large orders (100+ products)?</h4>
+                    <p style="margin:0;font-size:13px;color:var(--sl-text-secondary)">The "Add to Cart" button supports up to 100 items. For larger orders, use <strong>"Create Draft Order"</strong> — it has no limit and splits large orders into multiple draft orders automatically. The customer receives one invoice email with details about the split.</p>
+                </div>
+
+                <div>
+                    <h4 style="margin:0 0 6px 0;font-size:14px;font-weight:700">What is "Select All Pages" vs "Select All"?</h4>
+                    <p style="margin:0;font-size:13px;color:var(--sl-text-secondary)"><strong>Select All</strong> selects products on the current page only. <strong>Select All Pages</strong> selects every product across all pages in one click — perfect for adding your entire catalog to a bulk order.</p>
+                </div>
+
             </div>
+        </div>
+    </div>
+
+    {{-- Contact --}}
+    <div class="sl-card" style="margin-top:16px">
+        <div class="sl-card-header">
+            <i class="bi bi-envelope"></i> Still need help?
+        </div>
+        <div class="sl-card-body">
+            <p style="margin:0;font-size:14px">
+                <i class="bi bi-envelope-fill"></i> <strong>pixiestoresupport@gmail.com</strong>
+            </p>
+            <p style="margin:6px 0 0 0;font-size:13px;color:var(--sl-text-secondary)">We typically respond within 24 hours. Feature requests are welcome!</p>
         </div>
     </div>
 

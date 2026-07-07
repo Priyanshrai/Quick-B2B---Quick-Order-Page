@@ -89,19 +89,37 @@
             <div class="sl-col-4">
                 <div class="sl-stat">
                     <div class="sl-stat-label"><i class="bi bi-table"></i> Smart Bulk Order Table</div>
-                    <p style="margin:6px 0 0 0;font-size:13px;color:var(--sl-text-secondary)">Search by name, SKU or tag. Browse by collection. Paginated for large catalogs.</p>
+                    <p style="margin:6px 0 0 0;font-size:13px;color:var(--sl-text-secondary)">Search by name, SKU or tag. Browse by collection. Paginated for large catalogs — handles 10,000+ products.</p>
                 </div>
             </div>
             <div class="sl-col-4">
                 <div class="sl-stat">
-                    <div class="sl-stat-label"><i class="bi bi-upload"></i> CSV Upload &amp; Draft Orders</div>
-                    <p style="margin:6px 0 0 0;font-size:13px;color:var(--sl-text-secondary)">Upload CSV files to bulk-add products. Create draft orders with invoice emails.</p>
+                    <div class="sl-stat-label"><i class="bi bi-cart-check"></i> Cart &amp; Draft Orders</div>
+                    <p style="margin:6px 0 0 0;font-size:13px;color:var(--sl-text-secondary)">Add to cart (≤100 items) or create draft orders (unlimited). Invoice emails sent automatically.</p>
                 </div>
             </div>
             <div class="sl-col-4">
+                <div class="sl-stat">
+                    <div class="sl-stat-label"><i class="bi bi-upload"></i> CSV Upload</div>
+                    <p style="margin:6px 0 0 0;font-size:13px;color:var(--sl-text-secondary)">Upload CSV files to bulk-add products by SKU, name, ID or tag. Downloadable sample included.</p>
+                </div>
+            </div>
+            <div class="sl-col-4" style="margin-top:16px">
                 <div class="sl-stat">
                     <div class="sl-stat-label"><i class="bi bi-sliders"></i> Flexible Settings</div>
-                    <p style="margin:6px 0 0 0;font-size:13px;color:var(--sl-text-secondary)">Hide out-of-stock, control quantities, toggle columns, show images — all configurable.</p>
+                    <p style="margin:6px 0 0 0;font-size:13px;color:var(--sl-text-secondary)">Hide OOS, set min/max quantities, toggle columns, hide by tag, show images — fully configurable.</p>
+                </div>
+            </div>
+            <div class="sl-col-4" style="margin-top:16px">
+                <div class="sl-stat">
+                    <div class="sl-stat-label"><i class="bi bi-translate"></i> Multi-Language</div>
+                    <p style="margin:6px 0 0 0;font-size:13px;color:var(--sl-text-secondary)">Auto-detects store language (EN/ZH/JA). Customers can manually switch via Google Translate widget.</p>
+                </div>
+            </div>
+            <div class="sl-col-4" style="margin-top:16px">
+                <div class="sl-stat">
+                    <div class="sl-stat-label"><i class="bi bi-check2-all"></i> Select All Pages</div>
+                    <p style="margin:6px 0 0 0;font-size:13px;color:var(--sl-text-secondary)">One-click to select every product across all pages. Built for wholesale bulk ordering.</p>
                 </div>
             </div>
         </div>
