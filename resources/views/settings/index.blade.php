@@ -5,10 +5,10 @@
 @section('content')
 
 {{-- Page Header --}}
-<div class="sl-page-header">
+<!-- <div class="sl-page-header">
     <h2>Quick Order Page Settings</h2>
     <p>Customize how the Quick Order page looks and behaves for your customers.</p>
-</div>
+</div> -->
 
 <div class="sl-row" style="margin-top:20px">
 

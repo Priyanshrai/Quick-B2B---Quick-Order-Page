@@ -738,10 +738,10 @@
 
     <!-- Top Bar -->
     <header class="sl-topbar">
-        <a href="{{ shop_route('dashboard') }}" class="sl-topbar-brand">
+        <!-- <a href="{{ shop_route('dashboard') }}" class="sl-topbar-brand">
             <span class="sl-logo"><i class="bi bi-lightning-charge-fill"></i></span>
             Quick B2B
-        </a>
+        </a> -->
 
         <nav class="sl-topbar-nav">
             <a href="{{ shop_route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">

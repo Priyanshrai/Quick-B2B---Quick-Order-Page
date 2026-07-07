@@ -517,7 +517,28 @@
         reader.readAsText(file);
     };
 
-    // ─── No resize observer needed — iframe is 100vh with native scroll ──
+    // ─── Auto-resize iframe via postMessage ─────────────────────────
+    function sendHeight() {
+        var h = Math.max(
+            document.body.scrollHeight,
+            document.documentElement.scrollHeight,
+            document.body.offsetHeight,
+            document.documentElement.offsetHeight
+        );
+        if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'qb-resize', height: h }, '*');
+        }
+    }
+
+    // Send height after every render and on any DOM change
+    var resizeObserver = new MutationObserver(function() {
+        sendHeight();
+    });
+    resizeObserver.observe(document.body, { childList: true, subtree: true, attributes: true });
+
+    // Also send on load and resize
+    window.addEventListener('load', sendHeight);
+    window.addEventListener('resize', sendHeight);
 
     // ─── Init ──────────────────────────────────────────────────────
     loadProducts('', 1, 50);

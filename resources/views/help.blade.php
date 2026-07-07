@@ -5,10 +5,10 @@
 @section('content')
 
 {{-- Page Header --}}
-<div class="sl-page-header">
+<!-- <div class="sl-page-header">
     <h2>Help &amp; FAQ</h2>
     <p>Everything you need to know about Quick B2B for your SHOPLINE store.</p>
-</div>
+</div> -->
 
 <div style="margin-top:20px">
 

@@ -5,10 +5,10 @@
 @section('content')
 
 {{-- Page Header --}}
-<div class="sl-page-header">
+<!-- <div class="sl-page-header">
     <h2>Dashboard</h2>
     <p>QuickB2B — Bulk Order Made Simple</p>
-</div>
+</div> -->
 
 @if(isset($shop))
 @php $pageId = $shop->quick_order_page_id ?? null; @endphp
