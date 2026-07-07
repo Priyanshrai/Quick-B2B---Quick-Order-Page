@@ -17,6 +17,9 @@
     var minQty     = S.min_qty ? parseInt(S.min_qty) : 1;
     var maxQty     = S.max_qty ? parseInt(S.max_qty) : 0; // 0 = no limit
 
+    var T = window.qbT || {};
+    function __(key, fallback) { return T[key] || fallback || key; }
+
     // ─── Helpers ───────────────────────────────────────────────────
     function escapeHtml(str) {
         var div = document.createElement('div');
@@ -54,7 +57,7 @@
             var data = await resp.json();
 
             if (data.source === 'waiting') {
-                showLoading('Loading product catalog for the first time...');
+                showLoading(__('progressText', 'Loading product catalog...'));
                 pollCatalogStatus(function() { loadProducts(query, page, perPage); });
                 return;
             }
@@ -70,7 +73,7 @@
             renderPagination();
         } catch (e) {
             var tbody = document.querySelector('#qb-table tbody');
-            tbody.innerHTML = '<tr><td colspan="10">Could not load products. Please try again.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="10">' + __('loading', 'Loading products...') + '</td></tr>';
         }
     }
 
@@ -113,16 +116,16 @@
 
         var perPageOptions = [50, 100, 200, 500];
         var optionsHtml = perPageOptions.map(function(n) {
-            return '<option value="' + n + '"' + (currentPerPage === n ? ' selected' : '') + '>' + n + ' per page</option>';
+            return '<option value="' + n + '"' + (currentPerPage === n ? ' selected' : '') + '>' + n + ' ' + __('perPage', 'per page') + '</option>';
         }).join('');
 
         container.innerHTML =
-            '<span class="qb-pg-info">' + from + '–' + to + ' of ' + totalProducts + '</span>' +
+            '<span class="qb-pg-info">' + from + '–' + to + ' / ' + totalProducts + '</span>' +
             '<span class="qb-pg-actions">' +
                 '<select class="qb-pg-select" onchange="changePerPage(this.value)">' + optionsHtml + '</select>' +
-                '<button class="qb-pg-btn" onclick="goToPage(' + (currentPage - 1) + ')"' + (currentPage <= 1 ? ' disabled' : '') + '>← Prev</button>' +
+                '<button class="qb-pg-btn" onclick="goToPage(' + (currentPage - 1) + ')"' + (currentPage <= 1 ? ' disabled' : '') + '>' + __('prev', '← Prev') + '</button>' +
                 '<span class="qb-pg-current">' + currentPage + ' / ' + totalPages + '</span>' +
-                '<button class="qb-pg-btn" onclick="goToPage(' + (currentPage + 1) + ')"' + (currentPage >= totalPages ? ' disabled' : '') + '>Next →</button>' +
+                '<button class="qb-pg-btn" onclick="goToPage(' + (currentPage + 1) + ')"' + (currentPage >= totalPages ? ' disabled' : '') + '>' + __('next', 'Next →') + '</button>' +
             '</span>';
     }
 
@@ -135,7 +138,7 @@
                     if (['starting','querying','processing','downloading','parsing'].indexOf(s.status) >= 0) {
                         var bar = document.getElementById('qb-progress');
                         bar.removeAttribute('hidden');
-                        document.getElementById('qb-progress-text').textContent = 'Updating product catalog...';
+                        document.getElementById('qb-progress-text').textContent = __('progressText', 'Updating product catalog...');
                         document.getElementById('qb-progress-pct').textContent = s.percent + '%' + (s.records ? ' (' + s.records + ' records)' : '');
                     }
                     if (s.status === 'complete') {
@@ -157,7 +160,7 @@
         var cols = 3; if (showImage) cols++; if (!hideSku) cols++; if (!hideStock) cols++;
 
         if (!products.length) {
-            tbody.innerHTML = '<tr><td colspan="' + cols + '">No products found.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="' + cols + '">' + __('noProducts', 'No products found.') + '</td></tr>';
             return;
         }
 
@@ -277,7 +280,7 @@
     }
 
     window.clearTableQty = function() {
-        if (!confirm('Remove all quantities you entered?')) return;
+        if (!confirm(__('clearAllConfirm', 'Remove all quantities you entered?'))) return;
         cartItems = {};
         var csvStatus = document.getElementById('qb-csv-status');
         if (csvStatus) csvStatus.setAttribute('hidden', '');
@@ -303,12 +306,45 @@
         renderProducts();
     };
 
+    window.selectAllPages = async function() {
+        if (!confirm(__('selectAllPagesConfirm', 'Select ALL products across all pages? This may take a moment.'))) return;
+        qbMsg('warning', __('selectingAll', 'Fetching all products...'));
+        try {
+            var url = window.qbApiBase + '/products?per_page=0&page=1';
+            if (currentQuery) url += '&q=' + encodeURIComponent(currentQuery);
+            if (currentFilter && currentFilter !== 'all') url += '&filter=' + currentFilter;
+            var resp = await fetch(url);
+            var data = await resp.json();
+            var allProds = data.products || [];
+            var selected = 0;
+            allProds.forEach(function(p) {
+                if (!isOutOfStock(p)) {
+                    cartItems[p.variant_id] = Math.min(minQty, maxQty > 0 ? maxQty : minQty);
+                    selected++;
+                }
+            });
+            qbMsg('success', selected + ' ' + __('productsSelected', 'products selected across all pages.'));
+            renderProducts();
+            loadProducts(currentQuery, currentPage, currentPerPage); // refresh current page view
+        } catch(e) {
+            qbMsg('error', __('selectAllFailed', 'Could not select all products.'));
+        }
+    };
+
     window.addToCart = async function() {
         var allItems = [];
         Object.keys(cartItems).forEach(function(vid) {
             allItems.push({ variantId: 'gid://shopline/ProductVariant/' + vid, quantity: cartItems[vid] });
         });
-        if (!allItems.length) { qbMsg('error', '⚠️ Please enter quantities first.'); return; }
+        if (!allItems.length) { qbMsg('error', '⚠️ ' + __('enterQty', 'Please enter quantities first.')); return; }
+
+        // SHOPLINE cart limit: max 100 unique line items per cart
+        var CART_LIMIT = 100;
+        if (allItems.length > CART_LIMIT) {
+            qbMsg('error', '⚠️ ' + allItems.length + ' items selected, but cart supports max 100. '
+                + __('cartLimitMsg', 'Please use "Create Draft Order" instead for large orders.'));
+            return;
+        }
 
         // Validate min/max quantities before submitting
         var belowMin = 0, aboveMax = 0;
@@ -318,8 +354,8 @@
         });
         if (belowMin || aboveMax) {
             var parts = [];
-            if (belowMin) parts.push(belowMin + ' item(s) below min qty (' + minQty + ')');
-            if (aboveMax) parts.push(aboveMax + ' item(s) above max qty (' + maxQty + ')');
+            if (belowMin) parts.push(belowMin + ' ' + __('belowMin', 'item(s) below min qty') + ' (' + minQty + ')');
+            if (aboveMax) parts.push(aboveMax + ' ' + __('aboveMax', 'item(s) above max qty') + ' (' + maxQty + ')');
             qbMsg('error', '⚠️ ' + parts.join(' | ') + '. Fix highlighted fields.');
             return;
         }
@@ -327,12 +363,12 @@
         var btn = document.getElementById('qb-btn-cart');
         var orig = btn.textContent;
         btn.disabled = true;
-        var BATCH = 50;
+        var BATCH = 50;  // keep well under 100 cart limit
 
         try {
             // Batch 1: cartCreate
             var batch1 = allItems.slice(0, BATCH);
-            btn.textContent = 'Creating cart...';
+            btn.textContent = __('creatingCart', 'Creating cart...');
             var r1 = await storefrontAPI('cartCreate', { input: { lines: batch1, isNeedReturnCartDetail: true } });
             if (!r1?.cart?.id) throw new Error(r1?.userErrors?.[0]?.message || 'Cart creation failed');
 
@@ -340,21 +376,21 @@
 
             // Remaining batches: cartLinesAdd
             for (var i = BATCH; i < allItems.length; i += BATCH) {
-                btn.textContent = 'Adding ' + (i+1) + '/' + allItems.length + '...';
+                btn.textContent = __('addingItems', 'Adding') + ' ' + (i+1) + '/' + allItems.length + '...';
                 var batch = allItems.slice(i, i + BATCH);
                 var r2 = await storefrontAPI('cartLinesAdd', { input: { cartId: cartId, lines: batch, isNeedReturnCartDetail: true } });
                 if (r2?.userErrors?.length) throw new Error(r2.userErrors[0].message);
             }
 
             // Redirect to checkout
-            btn.textContent = 'Redirecting...';
+            btn.textContent = __('redirecting', 'Redirecting...');
             if (r1.cart.checkoutUrl) {
                 window.top.location.href = r1.cart.checkoutUrl;
             } else {
                 window.top.location.href = 'https://' + window.qbStoreDomain + '/cart';
             }
         } catch(e) {
-            qbMsg('error', '❌ ' + (e.message || 'Cart failed'));
+            qbMsg('error', '❌ ' + (e.message || __('cartFailed', 'Cart failed')));
             btn.textContent = orig;
             btn.disabled = false;
         }
@@ -381,7 +417,7 @@
         });
 
         if (!items.length) {
-            qbMsg('error', '⚠️ Please enter quantities for at least one product.');
+            qbMsg('error', '⚠️ ' + __('enterQty', 'Please enter quantities for at least one product.'));
             return;
         }
 
@@ -393,19 +429,19 @@
         });
         if (belowMinD || aboveMaxD) {
             var partsD = [];
-            if (belowMinD) partsD.push(belowMinD + ' item(s) below min qty (' + minQty + ')');
-            if (aboveMaxD) partsD.push(aboveMaxD + ' item(s) above max qty (' + maxQty + ')');
+            if (belowMinD) partsD.push(belowMinD + ' ' + __('belowMin', 'item(s) below min qty') + ' (' + minQty + ')');
+            if (aboveMaxD) partsD.push(aboveMaxD + ' ' + __('aboveMax', 'item(s) above max qty') + ' (' + maxQty + ')');
             qbMsg('error', '⚠️ ' + partsD.join(' | ') + '. Fix highlighted fields.');
             return;
         }
 
-        var email = prompt('Enter email to receive the draft order invoice:');
+        var email = prompt(__('draftEmail', 'Enter email to receive the draft order invoice:'));
         if (email === null) return; // cancelled
 
         var btn = document.getElementById('qb-btn-draft');
         if (!btn) return;
         var original = btn.textContent;
-        btn.textContent = 'Creating...';
+        btn.textContent = __('creatingDraft', 'Creating...');
         btn.disabled = true;
 
         try {
@@ -421,10 +457,10 @@
             } else if (data.queued) {
                 qbMsg('success', '✅ ' + data.message);
             } else {
-                qbMsg('success', '✅ Draft order created! ' + (data.message || ''));
+                qbMsg('success', '✅ ' + __('draftSuccess', 'Draft order created!'));
             }
         } catch (e) {
-            qbMsg('error', '❌ Draft order failed. Please try again.');
+            qbMsg('error', '❌ ' + __('draftFailed', 'Draft order failed. Please try again.'));
         } finally {
             btn.textContent = original;
             btn.disabled = false;
@@ -449,7 +485,7 @@
             var matched = 0;
             var status = document.getElementById('qb-csv-status');
             status.removeAttribute('hidden');
-            status.textContent = 'Processing ' + lines.length + ' rows...';
+            status.textContent = __('csvProcessing', 'Processing {n} rows...').replace('{n}', lines.length);
 
             lines.forEach(function(line) {
                 var cols = line.split(',').map(function(c) { return c.trim(); });
@@ -472,40 +508,13 @@
                 });
             });
 
-            status.textContent = '✅ CSV processed: ' + matched + ' items matched.';
+            status.textContent = '✅ ' + __('csvProcessed', 'CSV processed: {n} items matched.').replace('{n}', matched);
             renderProducts();
         };
         reader.readAsText(file);
     };
 
-    // ─── Auto-Resize Iframe ───────────────────────────────────────
-    function sendResize() {
-        var h = Math.max(
-            document.body.scrollHeight,
-            document.documentElement.scrollHeight,
-            document.body.offsetHeight,
-            document.documentElement.offsetHeight
-        );
-        window.parent.postMessage({ type: 'qb-resize', height: h }, '*');
-    }
-
-    // Observe size changes and send on every render
-    if (window.ResizeObserver) {
-        new ResizeObserver(function() { sendResize(); }).observe(document.body);
-    }
-    // Fallback: send on load + after each render
-    window.addEventListener('load', sendResize);
-    // Hook into existing renders
-    var origRenderProducts = renderProducts;
-    renderProducts = function() {
-        origRenderProducts();
-        setTimeout(sendResize, 50);
-    };
-    var origRenderPagination = renderPagination;
-    renderPagination = function() {
-        origRenderPagination();
-        setTimeout(sendResize, 50);
-    };
+    // ─── No resize observer needed — iframe is 100vh with native scroll ──
 
     // ─── Init ──────────────────────────────────────────────────────
     loadProducts('', 1, 50);

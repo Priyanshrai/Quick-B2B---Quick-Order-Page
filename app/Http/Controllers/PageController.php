@@ -42,8 +42,8 @@ class PageController extends Controller
             $bodyHtml = '<!-- ' . ShoplineApiService::PAGE_MARKER . ' -->'
                 . '<div id="qb2b-root" style="max-width:100%;margin:0 auto;">'
                 . '<iframe id="qb2b-frame" src="' . e($redirectUrl) . '" '
-                . 'style="width:100%;height:700px;border:none;overflow:hidden;" '
-                . 'allow="clipboard-write" loading="lazy"></iframe>'
+                . 'style="width:100%;min-height:100vh;border:none;" '
+                . 'scrolling="yes" allow="clipboard-write" loading="lazy"></iframe>'
                 . '</div>'
                 . '<script>'
                 . 'window.addEventListener("message",function(e){'
@@ -54,12 +54,6 @@ class PageController extends Controller
                 . '})).then(function(){'
                 . 'setTimeout(function(){window.location.href="/cart";},500);'
                 . '}).catch(function(err){console.error("QB cart error:",err);alert("Could not add to cart. Please try again.");});'
-                . '});'
-                . 'window.addEventListener("message",function(e){'
-                . 'if(e.data&&e.data.type==="qb-resize"){'
-                . 'var f=document.getElementById("qb2b-frame");'
-                . 'if(f){f.style.height=(e.data.height||700)+"px";}'
-                . '}'
                 . '});'
                 . '</script>';
 

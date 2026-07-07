@@ -87,18 +87,41 @@ class RefreshProductCacheJob implements ShouldQueue
         }
     }
 
-    private function parseBulkResponse(string $json): array
+    private function parseBulkResponse(string $jsonl): array
     {
-        $data = json_decode($json, true);
-        $rawProducts = $data['products'] ?? [];
+        // SHOPLINE bulk operations return JSONL (JSON Lines) — each line is a standalone JSON
+        $rawProducts = [];
+        $lines = explode("\n", trim($jsonl));
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if (empty($line)) continue;
+            $data = json_decode($line, true);
+            if (!$data) {
+                Log::warning('RefreshProductCache: Skipped invalid JSON line', ['line_preview' => substr($line, 0, 100)]);
+                continue;
+            }
+            // Each JSONL line is {"products": [...]}
+            if (isset($data['products'])) {
+                $rawProducts = array_merge($rawProducts, $data['products']);
+            }
+        }
+
+        Log::info('RefreshProductCache: Parsed JSONL', [
+            'total_lines'   => count($lines),
+            'total_products'=> count($rawProducts),
+        ]);
+
         $result = [];
 
         foreach ($rawProducts as $product) {
             $pid = $product['id'] ?? '';
+            // SHOPLINE bulk uses 'image' not 'featured_media'
             $imageUrl = $product['featured_media']['src'] ?? $product['image']['src'] ?? '';
 
             foreach ($product['variants'] ?? [] as $variant) {
-                $tracked = ($variant['inventory_policy'] ?? 'deny') === 'deny';
+                // inventory_tracker (boolean) tells if SHOPLINE tracks inventory for this variant
+                // inventory_policy ("deny"/"continue") is about overselling — NOT about tracking
+                $tracked = $variant['inventory_tracker'] ?? true;
                 $result[] = [
                     'id' => $pid, 'handle' => $product['handle'] ?? '', 'title' => $product['title'] ?? '',
                     'tags' => $product['tags'] ?? '', 'vendor' => $product['vendor'] ?? '',

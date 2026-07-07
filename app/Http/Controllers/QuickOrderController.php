@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\CreateDraftOrderJob;
 use App\Jobs\RefreshProductCacheJob;
 use App\Models\Shop;
 use App\Services\ShoplineApiService;
@@ -60,9 +61,14 @@ class QuickOrderController extends Controller
 
         $total = count($allProducts);
 
-        // Pagination
+        // Pagination — per_page=0 means "all" (used by Select All Pages)
+        $perPageRaw = (int) $request->query('per_page', 50);
+        if ($perPageRaw === 0) {
+            $perPage = max($total, 1); // return all products
+        } else {
+            $perPage = min(500, max(10, $perPageRaw));
+        }
         $page    = max(1, (int) $request->query('page', 1));
-        $perPage = min(500, max(10, (int) $request->query('per_page', 50)));
         $offset  = ($page - 1) * $perPage;
         $totalPages = (int) ceil($total / $perPage);
         $products   = array_slice($allProducts, $offset, $perPage);

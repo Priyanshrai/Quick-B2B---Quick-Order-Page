@@ -39,8 +39,8 @@ class CreateDraftOrderJob implements ShouldQueue
         try {
             $api = new ShoplineApiService($shop);
 
-            // Rate-limited chunking: 500 items per draft order, 4 req/sec max
-            $chunkSize = 500;
+            // SHOPLINE draft order limit: max 100 line items per order. Chunk accordingly.
+            $chunkSize = 100;
             $chunks = array_chunk($this->lineItems, $chunkSize);
             $totalChunks = count($chunks);
             $draftOrderIds = [];
@@ -60,9 +60,12 @@ class CreateDraftOrderJob implements ShouldQueue
                 }
             }
 
-            // Send ONE invoice for the first draft order (combined order)
+            // Send ONE invoice for the first draft order, with info about the split
             if ($this->email && !empty($draftOrderIds[0])) {
-                $api->sendDraftOrderInvoice($draftOrderIds[0], $this->email);
+                $msg = $totalChunks > 1
+                    ? "QuickB2B Order (Part 1 of {$totalChunks} — {$totalChunks} draft orders created for your large order. View all in your account.)"
+                    : 'QuickB2B Order';
+                $api->sendDraftOrderInvoice($draftOrderIds[0], $this->email, customMessage: $msg);
             }
 
             Log::info('CreateDraftOrderJob: Complete', [
