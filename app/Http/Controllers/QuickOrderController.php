@@ -110,6 +110,7 @@ class QuickOrderController extends Controller
     /**
      * POST /quick-order/{handle}/api/products/refresh
      * Manually trigger a product catalog refresh.
+     * Rate-limited: max 1 refresh per 5 minutes per shop.
      */
     public function refreshProducts(Request $request, string $handle)
     {
@@ -118,6 +119,16 @@ class QuickOrderController extends Controller
         if (!$shop) {
             return response()->json(['error' => 'Shop not found'], 404);
         }
+
+        // Rate limit: prevent abuse (max 1 refresh per 5 min)
+        $lockKey = "qb-refresh-lock:{$shop->id}";
+        if (\Illuminate\Support\Facades\Cache::has($lockKey)) {
+            return response()->json([
+                'message' => 'Catalog was recently refreshed. Please wait a few minutes.',
+                'status'  => 'throttled',
+            ], 429);
+        }
+        \Illuminate\Support\Facades\Cache::put($lockKey, true, now()->addMinutes(5));
 
         RefreshProductCacheJob::dispatch($shop->id);
 
