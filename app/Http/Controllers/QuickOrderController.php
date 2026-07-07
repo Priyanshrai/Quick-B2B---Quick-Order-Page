@@ -150,6 +150,11 @@ class QuickOrderController extends Controller
             return response()->json(['error' => 'Shop not found'], 404);
         }
 
+        // Billing check
+        if ($this->isBillingBlocked($shop)) {
+            return response()->json(['error' => 'Store subscription inactive'], 403);
+        }
+
         $items = $request->input('items', []);
         $email = filter_var($request->input('email'), FILTER_VALIDATE_EMAIL) ?: null;
 
@@ -216,6 +221,18 @@ class QuickOrderController extends Controller
     }
 
     // ─── Private Helpers ────────────────────────────────────────
+
+    /**
+     * Check if billing blocks this shop from using storefront APIs.
+     */
+    private function isBillingBlocked(Shop $shop): bool
+    {
+        if (!config('shopline.enable_billing') || !config('shopline.subscription_required')) {
+            return false;
+        }
+        $allowed = array_map('trim', explode(',', (string) config('shopline.billing_allowed_statuses', 'active,grace')));
+        return !in_array(strtolower((string) $shop->plan_status), $allowed, true);
+    }
 
     /**
      * Apply shop settings to filter products.

@@ -16,7 +16,7 @@ class RefreshProductCacheJob implements ShouldQueue
     use Queueable, InteractsWithQueue, SerializesModels;
 
     public int $tries = 1;
-    public int $timeout = 600;
+    public int $timeout = 0; // infinite — never times out
     public int $shopId;
 
     public function __construct(int $shopId)
@@ -58,7 +58,7 @@ class RefreshProductCacheJob implements ShouldQueue
                     return;
                 }
                 if ($i % 3 === 0) {
-                    $this->setProgress($shop->handle, 'processing', min(20 + ($i * 2), 80), null, (int)($status['completedCount'] ?? 0));
+                    $this->setProgress($shop->handle, 'processing', min(20 + ($i * 2), 80));
                 }
                 sleep(5);
             }

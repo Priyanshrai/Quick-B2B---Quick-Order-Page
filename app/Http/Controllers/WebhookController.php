@@ -165,18 +165,45 @@ class WebhookController extends Controller
         // Mark shop as inactive
         $shop->update(['is_active' => false]);
 
+        // Try to delete Quick Order page NOW (token may still be valid)
+        $this->deletePageIfExists($shop);
+
         Log::info('Shop deactivated due to uninstall webhook', [
             'shop_id' => $shop->id,
             'shop_handle' => $shop->handle
         ]);
 
-        // Dispatch cleanup job
+        // Dispatch cleanup job (cache files, best-effort page delete if sync failed)
         \App\Jobs\CleanupUninstalledStoreJob::dispatch($shop->id)
             ->delay(now()->addSeconds(5));
 
         Log::info('Cleanup job dispatched for uninstalled shop', [
             'shop_id' => $shop->id
         ]);
+    }
+
+    /**
+     * Try to delete Quick Order page synchronously (before token is revoked).
+     */
+    private function deletePageIfExists(\App\Models\Shop $shop): void
+    {
+        try {
+            $api = new \App\Services\ShoplineApiService($shop);
+            $page = $api->findQuickOrderPage();
+            if ($page && !empty($page['id'])) {
+                $api->deletePage($page['id']);
+                $shop->update(['quick_order_page_id' => null]);
+                Log::info('Uninstall: Quick Order page deleted (sync)', [
+                    'shop_handle' => $shop->handle,
+                    'page_id'     => $page['id'],
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Uninstall: Could not delete page synchronously (token may be revoked)', [
+                'shop_handle' => $shop->handle,
+                'error'       => $e->getMessage(),
+            ]);
+        }
     }
 
     /**

@@ -139,7 +139,7 @@
                         var bar = document.getElementById('qb-progress');
                         bar.removeAttribute('hidden');
                         document.getElementById('qb-progress-text').textContent = __('progressText', 'Updating product catalog...');
-                        document.getElementById('qb-progress-pct').textContent = s.percent + '%' + (s.records ? ' (' + s.records + ' records)' : '');
+                        document.getElementById('qb-progress-pct').textContent = s.percent + '%' + (s.records && s.status === 'complete' ? ' (' + s.records + ' products)' : '');
                     }
                     if (s.status === 'complete') {
                         clearInterval(interval);
@@ -481,7 +481,10 @@
 
         var reader = new FileReader();
         reader.onload = function(e) {
-            var lines = e.target.result.split(/\r?\n/).filter(function(l) { return l.trim(); });
+            var allLines = e.target.result.split(/\r?\n/).filter(function(l) { return l.trim(); });
+            // Skip header row if present
+            var header = allLines[0] || '';
+            var lines = (header.match(/SKU|Name|ID|Qty|Tag/i)) ? allLines.slice(1) : allLines;
             var matched = 0;
             var status = document.getElementById('qb-csv-status');
             status.removeAttribute('hidden');

@@ -71,17 +71,17 @@ Route::middleware('auth.shopline')->group(function () {
     })->name('billing.required');
 
     // ─── Page Management ─────────────────────────────────────
-    Route::post('/page/create', [\App\Http\Controllers\PageController::class, 'createPage'])->name('page.create');
-    Route::post('/page/delete', [\App\Http\Controllers\PageController::class, 'deletePage'])->name('page.delete');
-    Route::post('/page/sync', [\App\Http\Controllers\PageController::class, 'syncPage'])->name('page.sync');
+    Route::post('/page/create', [\App\Http\Controllers\PageController::class, 'createPage'])->middleware('billing.guard')->name('page.create');
+    Route::post('/page/delete', [\App\Http\Controllers\PageController::class, 'deletePage'])->middleware('billing.guard')->name('page.delete');
+    Route::post('/page/sync', [\App\Http\Controllers\PageController::class, 'syncPage'])->middleware('billing.guard')->name('page.sync');
 
     // Settings
-    Route::get('/settings', [\App\Http\Controllers\SettingsController::class, 'index'])->name('settings.index');
-    Route::post('/settings', [\App\Http\Controllers\SettingsController::class, 'save'])->name('settings.save');
+    Route::get('/settings', [\App\Http\Controllers\SettingsController::class, 'index'])->middleware('billing.guard')->name('settings.index');
+    Route::post('/settings', [\App\Http\Controllers\SettingsController::class, 'save'])->middleware('billing.guard')->name('settings.save');
 });
 
 // ─── Quick Order Storefront (public, no auth needed) ─────────────
-// These are accessed by store customers via redirect from store pages
+// Blocked if billing enabled & plan not active (prevent free-riding after trial)
 
 Route::prefix('quick-order')->group(function () {
 
@@ -93,6 +93,15 @@ Route::prefix('quick-order')->group(function () {
 
         if (!$shop) {
             return view('quick-order.inactive');
+        }
+
+        // Billing check: if billing enabled & plan not active/grace → block storefront
+        if (config('shopline.enable_billing') && config('shopline.subscription_required')) {
+            $allowed = explode(',', (string) config('shopline.billing_allowed_statuses', 'active,grace'));
+            $allowed = array_map('trim', $allowed);
+            if (!in_array(strtolower((string) $shop->plan_status), $allowed, true)) {
+                return view('quick-order.inactive');
+            }
         }
 
         return view('quick-order.proxy', [
