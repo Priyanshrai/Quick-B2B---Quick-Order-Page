@@ -20,6 +20,9 @@ class Shop extends Model
         'storefront_token_id',
         'storefront_token_scope',
         'quick_order_page_id',
+        'plan_name',
+        'plan_status',
+        'plan_ends_at',
     ];
 
     protected $hidden = [
@@ -30,6 +33,7 @@ class Shop extends Model
     protected $casts = [
         'token_expires_at' => 'datetime',
         'is_active' => 'boolean',
+        'plan_ends_at' => 'datetime',
     ];
 
     public function isTokenExpired(): bool
