@@ -14,5 +14,7 @@ return [
     'skip_webhook_verification' => env('SHOPLINE_SKIP_WEBHOOK_VERIFICATION', false),
     // Billing config
     'package_key' => env('SHOPLINE_PACKAGE_KEY', env('SHOPLINE_APP_KEY')),
+    'spu_key'       => env('SHOPLINE_SPU_KEY'),
+    'partner_token' => env('SHOPLINE_PARTNER_TOKEN'),
     'billing_allowed_statuses' => env('SHOPLINE_BILLING_ALLOWED_STATUSES', 'active,grace'),
 ];

@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Models\Shop;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
+
+class ProcessSubscriptionWebhook implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public function __construct(
+        public string $topic,
+        public array $payload
+    ) {}
+
+    public function handle(): void
+    {
+        Log::info("Processing Subscription Webhook: {$this->topic}", $this->payload);
+
+        $handle = $this->payload['handle'] ?? ($this->payload['shop']['handle'] ?? null);
+        if (!$handle) {
+            Log::error("Subscription webhook: missing handle");
+            return;
+        }
+
+        $shop = Shop::where('handle', $handle)->first();
+        if (!$shop) {
+            Log::error("Subscription webhook: shop {$handle} not found");
+            return;
+        }
+
+        switch ($this->topic) {
+            case 'appsubscription/create':
+                $this->activate($shop);
+                break;
+            case 'appsubscription/expiration':
+                $this->expire($shop);
+                break;
+            case 'appsubscription/paid':
+                Log::info("Subscription paid for {$handle}");
+                break;
+        }
+    }
+
+    protected function activate(Shop $shop): void
+    {
+        $shop->forceFill([
+            'plan_status' => 'active',
+            'plan_name' => $this->payload['plan_name'] ?? 'Pro',
+        ])->save();
+        Log::info("Shop {$shop->handle} plan ACTIVATED");
+    }
+
+    protected function expire(Shop $shop): void
+    {
+        $type = $this->payload['expirationType'] ?? -1;
+        // 1 or 4 keep active (upgrade/renew), 3 grace period
+        if (in_array($type, [1,4])) {
+            Log::info("Expiration type {$type}: keeping active");
+            return;
+        }
+        if ($type === 3) {
+            $shop->forceFill(['plan_status' => 'grace'])->save();
+            Log::warning("Shop {$shop->handle} in GRACE period");
+            return;
+        }
+        $shop->forceFill(['plan_status' => 'cancelled'])->save();
+        Log::warning("Shop {$shop->handle} plan CANCELLED");
+    }
+}

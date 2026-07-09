@@ -27,6 +27,9 @@ Route::get('/auth/callback', [AuthController::class, 'callback'])->name('auth.ca
 Route::view('/privacy', 'privacy')->name('privacy');
 Route::view('/faq', 'faq')->name('faq');
 
+// Public — Partner API subscription sync (no auth needed)
+Route::get('/billing/sync', [\App\Http\Controllers\BillingController::class, 'syncSubscription'])->name('billing.sync');
+
 // Protected routes requiring shop authentication
 Route::middleware('auth.shopline')->group(function () {
     // Help
