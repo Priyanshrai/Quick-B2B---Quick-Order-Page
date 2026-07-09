@@ -23,6 +23,10 @@ Route::get('/', function () {
 Route::get('/install', [AuthController::class, 'install'])->name('auth.install');
 Route::get('/auth/callback', [AuthController::class, 'callback'])->name('auth.callback');
 
+// ─── Public Pages (for App Store submission) ──────────────
+Route::view('/privacy', 'privacy')->name('privacy');
+Route::view('/faq', 'faq')->name('faq');
+
 // Protected routes requiring shop authentication
 Route::middleware('auth.shopline')->group(function () {
     // Help
