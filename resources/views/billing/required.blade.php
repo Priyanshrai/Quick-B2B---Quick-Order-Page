@@ -25,7 +25,7 @@
             @endif
 
             <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap">
-                {{-- Subscribe / Manage button --}}
+                {{-- Subscribe / Manage button — opens Shopline billing page --}}
                 @if($handle && $packageKey)
                     <a href="https://{{ $handle }}.myshopline.com/admin/app-store/package/{{ $packageKey }}"
                        class="sl-btn sl-btn-primary" target="_top" rel="noopener">
@@ -40,13 +40,9 @@
                 {{-- Partner API sync — checks Shopline directly for active subscription --}}
                 @if($handle)
                     <a href="{{ route('billing.sync', ['handle' => $handle]) }}" class="sl-btn sl-btn-success">
-                        <i class="bi bi-check-circle"></i> Click here to activate your access
+                        <i class="bi bi-arrow-clockwise"></i> Refresh &amp; Activate
                     </a>
                 @endif
-
-                <a href="{{ route('billing.sync', ['handle' => $handle]) }}" class="sl-btn sl-btn-secondary">
-                    <i class="bi bi-arrow-clockwise"></i> Refresh (Check Subscription)
-                </a>
             </div>
 
             @if(isset($shop))
