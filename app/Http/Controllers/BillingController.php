@@ -11,12 +11,17 @@ use Illuminate\Support\Facades\Log;
 class BillingController extends Controller
 {
     /**
-     * Manually sync subscription status from the Shopline Partner API.
+     * Sync subscription status from the Shopline Partner API.
      *
-     * Shopline's appsubscription/create webhook does not fire for free trials,
-     * so merchants on a trial would always be blocked by the billing gate.
-     * This endpoint queries the Partner API directly and activates the shop
-     * if an active subscription is found.
+     * Per the Partner API & Webhook Reference doc:
+     *   - Base URL: https://partner.myshopline.com
+     *   - Auth: X-Shopline-Access-Token header
+     *   - The appsubscription/create webhook fires for BOTH paid AND trial
+     *     subscriptions, so the webhook is the primary activation path.
+     *     This endpoint is the fallback for cases where the webhook was missed.
+     *
+     * Per the Subscription Rules doc, a merchant has ONE active subscription
+     * with sub_status of either 'active' OR 'trialing'. Both are valid.
      *
      * Route: GET /billing/sync?handle={handle}
      */
@@ -38,28 +43,30 @@ class BillingController extends Controller
         $appKey       = config('shopline.app_key');
 
         if (!$partnerToken || !$appKey) {
-            Log::error('BillingController::syncSubscription — partner_token or app_key not configured');
+            Log::error('BillingController: partner_token or app_key not configured');
             return redirect()->route('billing.required', ['handle' => $handle])
                 ->with('sync_message', 'Billing sync is not configured. Please contact support.');
         }
 
         try {
+            // Per "Query Single Store Subscription Information" API:
+            // filter by handle and service_type (1 = app plan).
+            // Do NOT pre-filter sub_status — we accept both 'active' and 'trialing'.
             $response = Http::withHeaders([
                 'X-Shopline-Access-Token' => $partnerToken,
                 'Content-Type'            => 'application/json',
             ])->get('https://partner.myshopline.com/v20220901/app_subscribe/list.json', [
                 'app_key'      => $appKey,
                 'handle'       => $handle,
-                'sub_status'   => 'active',
                 'service_type' => 1,
                 'page_num'     => 1,
                 'page_size'    => 10,
             ]);
 
             Log::info('Partner API subscription sync', [
-                'handle'  => $handle,
-                'status'  => $response->status(),
-                'body'    => $response->json(),
+                'handle' => $handle,
+                'status' => $response->status(),
+                'body'   => $response->json(),
             ]);
 
             if ($response->failed()) {
@@ -73,14 +80,17 @@ class BillingController extends Controller
             }
 
             $subscriptions = $response->json('subscriptions.data') ?? [];
+
+            // Per Subscription Rules doc: valid statuses are 'active' OR 'trialing'
             $activeSub = collect($subscriptions)->first(fn($sub) =>
-                ($sub['sub_status'] ?? '') === 'active'
+                in_array($sub['sub_status'] ?? '', ['active', 'trialing'], true)
             );
 
             if ($activeSub) {
-                // end_at is in MILLISECONDS — use createFromTimestampMs not createFromTimestamp
+                // Per Overview doc: spu_key = plan product identifier
+                // Per Partner API doc: end_at is a 13-digit millisecond timestamp
                 $endAt = isset($activeSub['end_at'])
-                    ? Carbon::createFromTimestampMs($activeSub['end_at'])
+                    ? Carbon::createFromTimestampMs((int) $activeSub['end_at'])
                     : null;
 
                 $shop->forceFill([
@@ -106,6 +116,6 @@ class BillingController extends Controller
         }
 
         return redirect()->route('billing.required', ['handle' => $handle])
-            ->with('sync_message', 'No active subscription found. Please subscribe first, then click the activation button.');
+            ->with('sync_message', 'No active subscription found. Please subscribe first, then click "Refresh & Activate".');
     }
 }

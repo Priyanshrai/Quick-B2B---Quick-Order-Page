@@ -102,12 +102,12 @@ Route::prefix('quick-order')->group(function () {
             return view('quick-order.inactive');
         }
 
-        // Billing check: if billing enabled & plan not active/grace → block storefront
+        // Billing check: if billing enabled & plan not active/grace → redirect to billing page
         if (config('shopline.enable_billing') && config('shopline.subscription_required')) {
             $allowed = explode(',', (string) config('shopline.billing_allowed_statuses', 'active,grace'));
             $allowed = array_map('trim', $allowed);
             if (!in_array(strtolower((string) $shop->plan_status), $allowed, true)) {
-                return view('quick-order.inactive');
+                return redirect()->route('billing.required', ['handle' => $handle]);
             }
         }
 

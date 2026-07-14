@@ -48,13 +48,39 @@ class ProcessSubscriptionWebhook implements ShouldQueue
         }
     }
 
+    /**
+     * Per Partner API & Webhook Reference doc:
+     * appsubscription/create webhook fields: subId, handle, appkey, subTime.
+     * Fires for BOTH paid and trial subscriptions.
+     *
+     * The plan_name is resolved from the Partner API response (spu_key field)
+     * or falls back to the configured SPU_KEY from config.
+     */
     protected function activate(Shop $shop): void
     {
+        $planName = $this->payload['plan_name']
+            ?? $this->payload['spu_key']
+            ?? config('shopline.spu_key')
+            ?? 'Pro';
+
+        // end_at may come as a 13-digit millisecond timestamp
+        $endAt = null;
+        if (isset($this->payload['end_at'])) {
+            $endAt = \Carbon\Carbon::createFromTimestampMs((int) $this->payload['end_at']);
+        } elseif (isset($this->payload['subPackage']['endAt'])) {
+            $endAt = \Carbon\Carbon::createFromTimestampMs((int) $this->payload['subPackage']['endAt']);
+        }
+
         $shop->forceFill([
-            'plan_status' => 'active',
-            'plan_name' => $this->payload['plan_name'] ?? 'Pro',
+            'plan_status'  => 'active',
+            'plan_name'    => $planName,
+            'plan_ends_at' => $endAt,
         ])->save();
-        Log::info("Shop {$shop->handle} plan ACTIVATED");
+
+        Log::info("Shop {$shop->handle} plan ACTIVATED via webhook", [
+            'plan_name'    => $planName,
+            'plan_ends_at' => $endAt,
+        ]);
     }
 
     protected function expire(Shop $shop): void

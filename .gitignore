@@ -1,2 +1,4 @@
 /vendor
 /shopify app
+.env
+.env.example
