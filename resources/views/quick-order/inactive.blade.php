@@ -1,3 +1,21 @@
+@php
+    $reason = $reason ?? 'unavailable';
+
+    $messages = [
+        'unavailable' => [
+            'icon'  => '📋',
+            'title' => 'Quick Order Not Available',
+            'text'  => "This store's Quick Order page is currently unavailable. The app may have been uninstalled or is not yet set up.",
+        ],
+        'plan_inactive' => [
+            'icon'  => '⏳',
+            'title' => 'Quick Order Temporarily Unavailable',
+            'text'  => 'The Quick Order plan for this store is not active. Please contact the store owner.',
+        ],
+    ];
+
+    $msg = $messages[$reason] ?? $messages['unavailable'];
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -36,9 +54,9 @@
 </head>
 <body>
 <div class="inactive-card">
-    <div class="inactive-icon">📋</div>
-    <h4>Quick Order Not Available</h4>
-    <p>This store's Quick Order page is currently unavailable. The app may have been uninstalled or is not yet set up.</p>
+    <div class="inactive-icon">{{ $msg['icon'] }}</div>
+    <h4>{{ $msg['title'] }}</h4>
+    <p>{{ $msg['text'] }}</p>
 </div>
 </body>
 </html>

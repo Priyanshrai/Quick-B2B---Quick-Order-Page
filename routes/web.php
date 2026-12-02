@@ -94,20 +94,26 @@ Route::prefix('quick-order')->group(function () {
 
     // Quick Order page
     Route::get('/{handle}', function (string $handle) {
-        $shop = \App\Models\Shop::where('handle', $handle)
-            ->where('is_active', true)
-            ->first();
+        $shop = \App\Models\Shop::where('handle', $handle)->first();
 
-        if (!$shop) {
-            return view('quick-order.inactive');
+        // Store not found OR app uninstalled (is_active = false)
+        if (!$shop || !$shop->is_active) {
+            return response()->view('quick-order.inactive', [
+                'reason' => 'unavailable',
+            ], 200);
         }
 
-        // Billing check: if billing enabled & plan not active/grace → redirect to billing page
+        // Billing check — IMPORTANT: never redirect here.
+        // This route is embedded inside the merchant's storefront iframe,
+        // so a redirect renders as a blank/grey box on their store page.
         if (config('shopline.enable_billing') && config('shopline.subscription_required')) {
             $allowed = explode(',', (string) config('shopline.billing_allowed_statuses', 'active,grace'));
             $allowed = array_map('trim', $allowed);
             if (!in_array(strtolower((string) $shop->plan_status), $allowed, true)) {
-                return redirect()->route('billing.required', ['handle' => $handle]);
+                return response()->view('quick-order.inactive', [
+                    'reason' => 'plan_inactive',
+                    'shop'   => $shop,
+                ], 200);
             }
         }
 

@@ -58,8 +58,11 @@ class ProcessSubscriptionWebhook implements ShouldQueue
      */
     protected function activate(Shop $shop): void
     {
-        $planName = $this->payload['plan_name']
+        // Per SHOPLINE webhook reference, the plan identifier ships INSIDE the
+        // subPackage object as camelCase `spuKey` (not a top-level `spu_key`).
+        $planName = $this->payload['subPackage']['spuKey']
             ?? $this->payload['spu_key']
+            ?? $this->payload['plan_name']
             ?? config('shopline.spu_key')
             ?? 'Pro';
 

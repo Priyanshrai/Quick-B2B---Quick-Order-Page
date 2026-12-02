@@ -81,9 +81,14 @@ class BillingController extends Controller
 
             $subscriptions = $response->json('subscriptions.data') ?? [];
 
-            // Per Subscription Rules doc: valid statuses are 'active' OR 'trialing'
+            // Per SHOPLINE "Subscription Rules and Restrictions" doc, sub_status
+            // values are: pending | active | expired | unactive | cancelled
+            //   - active  : paid and within the valid period
+            //   - expired : cycle ended but STILL inside the grace period -> keep access
+            //   - unactive: grace period already ended -> no access
+            // There is no "trialing" status: a trial is `type: trial` + `sub_status: active`.
             $activeSub = collect($subscriptions)->first(fn($sub) =>
-                in_array($sub['sub_status'] ?? '', ['active', 'trialing'], true)
+                in_array($sub['sub_status'] ?? '', ['active', 'expired'], true)
             );
 
             if ($activeSub) {
@@ -93,14 +98,19 @@ class BillingController extends Controller
                     ? Carbon::createFromTimestampMs((int) $activeSub['end_at'])
                     : null;
 
+                // "expired" means the merchant is inside the grace period
+                $isGrace = ($activeSub['sub_status'] ?? '') === 'expired';
+
                 $shop->forceFill([
-                    'plan_status'  => 'active',
+                    'plan_status'  => $isGrace ? 'grace' : 'active',
                     'plan_name'    => $activeSub['spu_key'] ?? config('shopline.spu_key'),
                     'plan_ends_at' => $endAt,
                 ])->save();
 
                 Log::info('Shop activated via Partner API sync', [
                     'handle'       => $handle,
+                    'sub_status'   => $activeSub['sub_status'] ?? null,
+                    'plan_status'  => $shop->plan_status,
                     'plan_name'    => $shop->plan_name,
                     'plan_ends_at' => $endAt,
                 ]);

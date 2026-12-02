@@ -7,6 +7,7 @@ use App\Models\Shop;
 use App\Services\WebhookService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -83,6 +84,30 @@ class AuthController extends Controller
                     'is_active' => true,
                 ]
             );
+
+            // Per SHOPLINE "Subscription Rules and Restrictions":
+            // uninstalling an app does NOT cancel a paid App Plan — the plan keeps
+            // running until the current billing cycle ends. So on reinstall we must
+            // restore storefront access if the paid period has not expired yet,
+            // otherwise the merchant stays blocked despite having a valid plan.
+            if (!$shop->wasRecentlyCreated) {
+                $paidPeriodStillRunning = $shop->plan_ends_at && $shop->plan_ends_at->isFuture();
+                $currentlyBlocked = !in_array(
+                    strtolower((string) $shop->plan_status),
+                    ['active', 'grace'],
+                    true
+                );
+
+                if ($paidPeriodStillRunning && $currentlyBlocked) {
+                    $shop->forceFill(['plan_status' => 'active'])->save();
+
+                    Log::info('Reinstall: restored plan access (paid period still running)', [
+                        'handle'       => $shop->handle,
+                        'plan_status'  => $shop->plan_status,
+                        'plan_ends_at' => $shop->plan_ends_at,
+                    ]);
+                }
+            }
 
             // Dispatch job to setup webhooks on installation
             // Delay by 5 seconds to ensure token is fully activated
